@@ -55,6 +55,14 @@ Tax bases are stored on the `FederalBudget` document. `processFiscalBaseGrowth` 
 
 `ceiling = gdpGrowth + max(0, inflation) + TAX_BASE_GROWTH_PREMIUM_CAP`, with `TAX_BASE_GROWTH_PREMIUM_CAP = 2.0` points: a base may outgrow nominal GDP, but only by a bounded premium, which keeps the share-of-GDP equilibrium finite. After growth each base is pulled a fraction `TAX_BASE_GDP_SHARE_GRAVITY_ANNUAL / 48` (`0.08 / 48`) of the way back to `taxBaseGdpShareBaseline * currentGdp`; the baseline is stamped once from the current shares if absent. The growth rates come from the national `macroMetrics` doc (`wageGrowth`, `tradeGrowth`, `gdpGrowth`), with the GDP-weighted regional mean as the GDP fallback. State bases grow on each state's own rates.
 
+### Player income tax and withholding
+
+The budget's population-based taxable-income estimate is separate from withholding on a character's own receipts. For a character subject to income tax, the game annualizes up to 12 turns of taxable earnings and divides by the country price index before comparing to the home region's median. Low Income is below 75% of the median, Medium Income begins at 75%, and High Income begins at 200%. During the first 12 turns after tax starts for a character, the annualization uses the turns observed so far. The game applies the applicable national and home-region rates to the same tier.
+
+Qualifying recurring income such as salary, dividends, coupons and savings interest can withhold when credited. The settlement phase also handles taxable receipts that were not already taxed at source and can collect unpaid balances. Corporate pass-through distributions already taxed at source are excluded from a second assessment to the extent already taxed. Share sales freeze the seller's recorded tier and applicable rates in the receipt. See [Player share-sale withholding](./corporations.md#player-share-sale-withholding).
+
+Implementation: `src/lib/budget/playerIncomeTax.ts`, `src/lib/budget/incomePayout.ts`, `src/lib/budget/rules/incomeTaxTiers.ts` and `src/lib/budget/stockSaleWithholding.ts`.
+
 ### Spending
 
 Federal spending is calculated in `calculateFederalSpending` (`src/lib/budget/spending.ts`):
