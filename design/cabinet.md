@@ -6,7 +6,7 @@ The President nominates principal officers to cabinet positions. The Senate conf
 
 Player guide: [Cabinet](https://www.ahousedividedgame.com/wiki/cabinet) and [Cabinet Guide](https://www.ahousedividedgame.com/wiki/cabinet-guide)
 
-Only the US runs Senate confirmation (`cabinetNominations`). The UK, Japan, Germany, Ireland, China, Nigeria, Scotland and Wales appoint ministers directly. The UK version is in [UK Cabinet](./uk-cabinet.md).
+The US and Nigeria route presidential nominations through the Senate confirmation flow (`cabinetNominations`). The UK, Japan, Germany, Ireland, China, Scotland and Wales appoint ministers directly. The UK version is in [UK Cabinet](./uk-cabinet.md).
 
 ## Rules
 
@@ -170,7 +170,7 @@ A President can seat an acting secretary in a vacant seat without a Senate vote 
 | Senate vote window | 24 (`VOTING_DURATION_HOURS`) | `src/app/api/whitehouse/cabinet/nominations/route.ts` |
 | Confirmation rule | `votesFor > votesAgainst` | `src/lib/billLifecycleHelpers.ts` |
 | `MINISTERIAL_ACTION_CAP` | 4 cabinet or ministerial actions banked | `src/lib/constants/cabinetMechanicsTypes.ts` |
-| `MINISTERIAL_ACTION_ACCRUAL_TURNS` | 6: one action regained every 6 turns, up to the cap | `src/lib/constants/cabinetMechanicsTypes.ts` |
+| `DAILY_RESET_TIMEZONE` | `America/New_York`; refill to 4 at midnight | `src/lib/time/dailyReset.ts`, `src/lib/cabinet/ministerialActionPool.ts` |
 | `OFFICE_POOL_TOP_UP_AP_COST` | 10 AP buys 1 extra action, up to the cap | `src/lib/actions/officePoolTopUpRules.ts` |
 | `CABINET_NI_BONUS` | +1.5 national influence per turn for a confirmed member | `src/lib/actions/officeBonusRegistry.ts` |
 | `ACTING_CABINET_NI_BONUS` | +0.75 national influence per turn for an acting secretary | `src/lib/actions/officeBonusRegistry.ts` |
@@ -246,7 +246,7 @@ Turn 1,000, 1953 world. A Republican President nominates a Republican player for
 3. Stored counters: For 55, Against 44, Abstain 0.
 4. At the run where `currentTurn + 1 >= 1,024` (turn 1,023) `computeCabinetNominationTally()` recomputes from the stored votes against current seats: For 55, Against 44. `didPass(55, 44)` is `55 > 44`, true. The nominee holds no central bank role, so the bank check does not flip it.
 5. The old Treasury row and any other seat the nominee holds are deleted, then a `cabinetMembers` row is inserted with `ministerialActions = 4`, `confirmedAt` set; the seat's setting cooldowns are reset; a career event is pushed; the nomination becomes `confirmed` with the recomputed counters; the President and nominee get "Cabinet Confirmed" notifications.
-6. Per-turn consequences: the member earns `CABINET_NI_BONUS` 1.5 national influence (the higher of seat and cabinet tier, not the sum) and starts with 4 ministerial actions, regaining one every 6 turns after spending. If the era roster has 11 appointable seats and the cabinet was empty, the approval penalty falls from 7.5 to `round(7.5 * 10 / 11, 1 decimal)`, which is 6.8.
+6. Per-turn consequences: the member earns `CABINET_NI_BONUS` 1.5 national influence (the higher of seat and cabinet tier, not the sum) and starts with 4 ministerial actions, with the pool refilling at midnight Eastern Time. If the era roster has 11 appointable seats and the cabinet was empty, the approval penalty falls from 7.5 to `round(7.5 * 10 / 11, 1 decimal)`, which is 6.8.
 
 Had it been 38 to 38 the nomination would be rejected and the seat stays vacant. Had nobody voted (0 to 0) it would also be rejected, since `0 > 0` is false. If the President had instead named the White House Chief of Staff, `votingEndsOnTurn` equals the current turn and the nominee is seated on the next lifecycle run with no vote.
 
@@ -320,7 +320,6 @@ Gaps: the vote route (`nominations/[id]/vote`), the fire route, and the withdraw
 
 ## Known issues and history
 
-- `clearCabinetOnTransition()` filters US cabinet members and nominations by `positionId` only, with no `countryId`. Position ids overlap across countries (the UK also uses `director_of_intelligence`), so a US government change can remove another country's rows with a matching id. The non-US branch is country-scoped. Unverified in production; a fix is to add `countryId` to the US filter.
 - The nomination route's "withdraw any earlier nomination" update also filters on `positionId` and status only, without `countryId`, with the same cross-country overlap risk.
 - The earlier version of this page said the Cabinet page showed "all 17 positions"; the client shows the seats active in the live era.
 - The earlier version of this page said the Cabinet page had a "Vote in Senate" banner and a per-seat "Fire" button; those labels were not found in the current components.

@@ -15,7 +15,7 @@ Player guide: [Cabinet](https://www.ahousedividedgame.com/wiki/cabinet) (see als
 | Lifecycle (expiry, active test) | `src/lib/cabinet/ministerialOrderLifecycle.ts` |
 | Issuance route | `POST /api/country/[code]/executive/cabinet/[positionId]/order` (`src/app/api/country/[code]/executive/cabinet/[positionId]/order/route.ts`) |
 | Turn application | `src/lib/turn/ministerialOrderProcessing.ts` |
-| Action pool (spend, refund, accrual, UK shared pool) | `src/lib/cabinet/ministerialActionPool.ts` |
+| Action pool (spend, refund, daily refill, UK shared pool) | `src/lib/cabinet/ministerialActionPool.ts` |
 | Order catalogue by country and post | `src/lib/constants/cabinetOrders.ts` (per-country files under `src/lib/countries/<cc>/cabinet/`) |
 
 An order is a timed metric nudge. The holder spends one ministerial action, the
@@ -29,9 +29,8 @@ treasury effects; this page covers the order half.
 | Constant | Value | Source |
 | --- | --- | --- |
 | `DEFAULT_ORDER_DURATION` | 24 turns | `src/lib/constants/cabinetMechanicsTypes.ts` |
-| `MINISTERIAL_ACTION_CAP` | 4 actions banked per position | `src/lib/constants/cabinetMechanicsTypes.ts` |
-| `MINISTERIAL_ACTION_ACCRUAL_TURNS` | +1 action every 6 turns (4 per game day) | `src/lib/constants/cabinetMechanicsTypes.ts` |
-| `MINISTERIAL_ACTION_REGEN_INTERVAL` | 24, deprecated, superseded by the accrual constant | `src/lib/constants/cabinetMechanicsTypes.ts` |
+| `MINISTERIAL_ACTION_CAP` | 4 actions per pool | `src/lib/constants/cabinetMechanicsTypes.ts` |
+| `DAILY_RESET_TIMEZONE` | `America/New_York`; refill at midnight | `src/lib/time/dailyReset.ts` |
 | `CABINET_EFFECT_STRENGTH` | 1.25 multiplier on the merged order effect | `src/lib/turn/ministerialOrderProcessing.ts` |
 | `MAX_PER_METRIC_MODIFIER_PER_TURN` | 0.08 per metric per turn, either sign | `src/lib/turn/ministerialOrderProcessing.ts` |
 | `EFFICACY_PIVOT` / `EFFICACY_SLOPE` | 5.5 / 0.04 | `src/lib/stats/statsConstants.ts` |
@@ -239,12 +238,11 @@ Defined in `src/lib/db/types/ministerialOrder.ts`.
 | Collection | Field | Read | Written | Notes |
 | --- | --- | --- | --- | --- |
 | `ministerialOrders` | whole document | turn step, issuance route, briefing route | issuance route (insert), expiry sweep and government change (`active`) | Orders and their remaining time are shown in the cabinet office page |
-| `cabinetMembers` | `ministerialActions` | issuance route, accrual | spend, refund, accrual, top-up | The visible action count |
-| `cabinetMembers` | `lastMinisterialActionResetDay` | pool backfill | backfill, UK mirror | Legacy field kept for pool seeding |
-| `cabinetMembers` | `lastMinisterialActionAccrualTurn` | accrual filter | accrual | Idempotence stamp, not shown |
+| `cabinetMembers` | `ministerialActions` | issuance route, daily refill | spend, refund, refill, top-up | The visible action count |
+| `cabinetMembers` | `lastMinisterialActionResetDay` | daily refill | appointment, refill, UK mirror | Eastern calendar date of the current balance |
 | `cabinetMembers` | `lastMinisterialActionTopUpTurn` | top-up rules | top-up | Once-per-turn guard |
 | `characters` | `stats.statecraft` | turn step | none | Scales order effects |
-| `characters` | `sharedMinisterialActions`, `sharedMinisterialActionResetDay`, `sharedMinisterialActionAccrualTurn`, `sharedMinisterialActionTopUpTurn` | UK pool reads | UK pool spend, refund, accrual, top-up | UK player holders only |
+| `characters` | `sharedMinisterialActions`, `sharedMinisterialActionResetDay`, `sharedMinisterialActionVersion`, `sharedMinisterialActionTopUpTurn` | UK pool reads | UK pool spend, refund, refill, top-up | UK player holders only |
 | `states` | `_id`, `countryId` | turn step | none | Maps a country to its regions |
 | `macroMetrics` | `<metricPath>.value` | none | `$inc` by the turn step | Economic and population metrics shown to players |
 | `centralBanks` | `policyInflationPressure` | inflation recalculation | set for every bank each turn (0 when none) | Not shown directly |
@@ -260,7 +258,7 @@ duration or the action economy.
 | --- | --- | --- |
 | Order catalogue per post (id, name, `duration`, `effects`) | Per country; the US posts use `DEFAULT_ORDER_DURATION` | `src/lib/constants/cabinetOrders.ts` registry (`ORDERS_BY_COUNTRY`: DE, IE, UK, US, JP, CN, RU, DD, SCO, WAL) and per-country files under `src/lib/countries/<cc>/cabinet/` |
 | Emergency mechanic per post (`cost: 1`, `duration`, `effects`) | Per post | `emergency` on `CabinetPositionMechanics` in the country mechanics files |
-| Action cap and accrual interval | 4 and every 6 turns | `src/lib/constants/cabinetMechanicsTypes.ts` |
+| Action cap and reset | 4 at midnight Eastern Time | `src/lib/constants/cabinetMechanicsTypes.ts` and `src/lib/time/dailyReset.ts` |
 | Effect strength and per-metric cap | 1.25 and 0.08 | `src/lib/turn/ministerialOrderProcessing.ts` |
 | Political-pipeline gate for the political snapshot | `isPoliticalApprovalCountry(countryId)` | `src/lib/politicalLegislation/politicalApprovalProvider.ts` |
 | Phase round-trip budget for the `ministerialOrders` phase | 2000 | `src/simulation/engine/turnPhaseBudgets.ts` |
@@ -287,7 +285,7 @@ Turn, stateEffectsAndNationalAggregation (serialized writers):
          |-- $inc macroMetrics (economic, population paths)
          |-- set centralBanks.policyInflationPressure (every bank)
          |-- snapshot politicalCabinetContribution (pipeline countries)
-         `-- accrue actions when turn % 6 == 0
+         `-- refill pools whose Eastern calendar date changed
     -> policyEffects (read-modify-write, sees the order deltas)
   parallel: demographicEffects, metricDecay
 Later in the same turn:
@@ -296,7 +294,7 @@ Next turn:
   politicalMetricsDynamics reads the snapshot (one turn lag)
 ```
 
-Within `processMinisterialOrders` the order is: expire, load active orders, scale by statecraft, bucket by channel, route inflation pressure, merge and clamp, bulk `$inc`, then action accrual. Accrual happens only when `currentTurn % 6 == 0` (`isMinisterialAccrualTurn` wrapping `isOfficePoolAccrualTurn`, `src/lib/actions/officePoolAccrual.ts`), and each row stamps `lastMinisterialActionAccrualTurn` so a phase re-run is a no-op. Accrual is on the global turn clock, not a per-seat timer, so a seat that spends its last action regains one on the next multiple of 6, which is between 1 and 6 turns later.
+Within `processMinisterialOrders`, the phase expires orders, loads the active book, scales effects by Statecraft, routes inflation pressure, merges and applies metric deltas, then calls `resetMinisterialPools`. The calendar day comes from `getCalendarDayInTimezone` in `src/lib/time/dailyReset.ts`. On the first processing pass or pool access on a new Eastern day, a stale balance refills to 4. A repeat on the same day preserves the balance. UK player holders use one character pool for all seats, and the reset day and version are mirrored onto the seat rows.
 
 An order issued during turn T (`currentTurn` T) first applies when turn T+1 is processed, and stops applying when the turn being processed reaches `issuedTurn + duration`.
 
@@ -333,14 +331,14 @@ the test asserts, not a `$inc` onto `macroMetrics`.
 
 ## Edge cases and limits
 
-- Action pool: capped at 4, gain +1 per 6 turns while below the cap. New appointments start full (`initialMinisterialActionFields` in `src/lib/cabinet/ministerialActionPool.ts`). A player can also buy +1 action for 10 main AP, once per pool per turn and never above the cap (`POST /api/country/[code]/office-pool/top-up`).
+- Action pool: refills to 4 at midnight Eastern Time. New appointments start full (`initialMinisterialActionFields` in `src/lib/cabinet/ministerialActionPool.ts`). A player can also buy +1 action for 10 main AP, once per pool per turn and never above the cap (`POST /api/country/[code]/office-pool/top-up`).
 - UK player holders who hold two titles draw from one shared per-player pool, not one pool per title (`usesSharedMinisterialPool`, `ensureUkSharedPool`). NPP-held UK rows and all non-UK rows keep a per-row pool. A fresh row cannot lift a surviving balance: the shared pool is initialised from the minimum surviving row (`sharedPoolFromRows`).
 - Same order twice: an already-active order with the same `orderId` on that position returns 409. A different order is allowed, so several orders can run at once; the 0.08 clamp is what bounds them.
 - Regional orders without a `targetRegionId` are rejected with 400 before any action is spent. A failed insert refunds the action.
 - Zero actions: the issuance route returns 400. The spend is an atomic `$gte: 1` decrement, so two simultaneous requests cannot spend the same action.
 - Unmigrated ministers (no stat block) and orders with no resolvable issuer (NPP-issued, `characterId` null) use a 1.0x multiplier.
 - Inflation pressure effects (`inflationPressure`, `inflationRate` leaves) go to `centralBanks.policyInflationPressure`, never to `stateMetrics`, whatever scope the order declares. Emergency orders are always stored as regional. Pressure is written for every bank each turn (0 when none), so an expired order clears its pressure. Banks shared across countries sum their member countries' pressure.
-- Government change: when a transition clears the cabinet (`src/lib/cabinetTransition.ts`), every active order in that country is set inactive. The order lifecycle module has no per-seat hook, so an order issued by a minister who is replaced inside the same government keeps running until it expires; the statecraft multiplier then follows the original issuer's stat.
+- Government change: the non-US transition branch in `src/lib/cabinetTransition.ts` deletes cabinet settings and deactivates the country's active orders. The US branch clears members and nominations and leaves orders and settings in place. The order lifecycle module has no per-seat hook, so an order issued by a minister who is replaced inside the same government keeps running until it expires; the statecraft multiplier then follows the original issuer's stat.
 - Only the position holder (or an admin) can issue orders for that position. The PM or President cannot spend another post's actions.
 - Legacy rows with a missing or string-typed `expiresTurn` are still expired by the second-pass sweep.
 - A metric path outside the macro set is not `$inc`ed (see Rules, step 8 note). A regional effect without a `regionId` is dropped at turn time.
@@ -355,8 +353,8 @@ the test asserts, not a `$inc` onto `macroMetrics`.
 | No two active orders with the same `orderId` on one position | Route check only (409); not enforced by a unique index, so two simultaneous requests could in principle both pass the read |
 | An order inactive once `turn >= issuedTurn + duration` | `expireMinisterialOrders` two-pass sweep; `src/lib/cabinet/ministerialOrderLifecycle.test.ts` and `src/lib/turn/ministerialOrderProcessing.test.ts` (bug #0761) |
 | One metric moves at most 0.08 (times span scale) per turn from cabinet levers | `MAX_PER_METRIC_MODIFIER_PER_TURN`; `ministerialOrderProcessing.spanScale.test.ts` and `src/lib/turn/cabinetEffectPlateau.test.ts` |
-| Accrual happens at most once per row per accrual turn | `lastMinisterialActionAccrualTurn` filter; accrual tests in `ministerialOrderProcessing.test.ts` and `ministerialActionPool.test.ts` |
-| Action pool never exceeds the cap | `$lt` cap filter on accrual and the top-up block (`officePoolTopUpBlock`); `src/lib/actions/officePoolTopUp.test.ts` |
+| Refill happens at most once per Eastern calendar day | `lastMinisterialActionResetDay` for row pools and `sharedMinisterialActionResetDay` for UK player pools |
+| Action pool never exceeds the cap | `$lt` cap filter on the top-up block (`officePoolTopUpBlock`); `src/lib/actions/officePoolTopUp.test.ts` |
 | Inflation-pressure effects never reach `stateMetrics` | Routing in the turn step; `ministerialOrderProcessing.test.ts` (PBoC stance case) |
 
 ## Failure and recovery
@@ -368,11 +366,11 @@ the test asserts, not a `$inc` onto `macroMetrics`.
   action; the repair is a targeted data fix to the member's `ministerialActions`.
 - Missing action fields on a cabinet row: the pool resolver backfills them on the next
   read, so a missing field does not lock a holder out.
-- UK row mirror drift (one title shows a different balance): the next spend or accrual
+- UK row mirror drift (one title shows a different balance): the next spend or refill
   re-mirrors the shared pool to every row, and `reconcileUkSharedPool` recomputes it
   from the minimum row after an appointment change.
-- A phase re-run in the same turn: expiry is idempotent, accrual is guarded by the
-  per-row turn stamp, and effects are recomputed from the live order book, but the
+- A phase re-run in the same turn: expiry is idempotent, daily refill is guarded by the
+  stored Eastern calendar date, and effects are recomputed from the live order book, but the
   macro `$inc` is not guarded, so a re-run of the whole sub-phase adds a second tick.
   Repair is a data heal on the affected metrics.
 - Wrong political snapshot after a cabinet change: the snapshot is rewritten every
@@ -384,7 +382,7 @@ Driven by:
 
 - [Cabinet](./cabinet.md): appointments set who holds an action pool and which orders a post offers (`availableOrders` in the country cabinet config).
 - Character stats ([Player Progression](./player-progression.md)): the issuer's statecraft scales every order (`src/lib/stats/statMultiplier.ts`).
-- [Turn Processing](./turn-processing.md): the `ministerialOrders` sub-phase and the accrual cadence.
+- [Turn Processing](./turn-processing.md): the `ministerialOrders` sub-phase and the daily refill pass.
 
 Affects:
 
@@ -406,10 +404,10 @@ Related code:
 | Test file | Covers |
 | --- | --- |
 | `src/lib/cabinet/ministerialOrderLifecycle.test.ts` | Expiry computation, duration over stored `expiresTurn`, string coercion, active test |
-| `src/lib/turn/ministerialOrderProcessing.test.ts` | Tier effect resolution, inflation routing, statecraft scaling, expiry (bug #0761), accrual on and off turns, political snapshot |
+| `src/lib/turn/ministerialOrderProcessing.test.ts` | Tier effect resolution, inflation routing, statecraft scaling, expiry (bug #0761), daily refill and same-day repeats, political snapshot |
 | `src/lib/turn/ministerialOrderProcessing.spanScale.test.ts` | Span scale and scaled cap math |
 | `src/lib/turn/cabinetEffectPlateau.test.ts` | Applied step stays above the storage rounding grain (bug #0800) |
-| `src/lib/cabinet/ministerialActionPool.test.ts` | UK shared pool spend, refund, accrual, reconcile, accrual cadence |
+| `src/lib/cabinet/ministerialActionPool.test.ts` | UK shared pool spend, refund, daily refill and reconciliation |
 | `src/app/api/country/[code]/executive/cabinet/[positionId]/order/route.test.ts` | Emergency ids, null and legacy region payloads, missing target region |
 | `src/lib/actions/officePoolTopUp.test.ts` | Action top-up rules |
 | `src/lib/cabinetTransition.test.ts` | Cabinet clearing on government change |
@@ -433,9 +431,6 @@ end, or the "replaced minister keeps the order running" behaviour.
 - Political-family order effects skip the 1.25 strength, the 0.08 cap and the span
   scale in this file; they are bounded later by the per-source residual cap
   (`CABINET_RESIDUAL_CAP_PER_SOURCE` = 8 in `src/lib/politicalMetrics/cabinetResidual.ts`).
-- Player wiki example says a seat is back to full "after 12 turns"; accrual is on the
-  global 6-turn clock, so the real time to regain depends on when the spend happened
-  relative to the next multiple of 6.
 - History recorded in code comments: bug #0571 introduced the per-turn cap (originally
   0.05); #0800 raised it to 0.08 and set the strength multiplier to 1.25; bug #0761
   added the two-pass expiry sweep; ticket #1129 split effects by channel; issue #2049
