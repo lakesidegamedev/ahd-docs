@@ -112,6 +112,10 @@ Tab order (`src/lib/market/hubTabs.ts`): **Overview** (`overview`, the default f
 
 The Stocks tab shows **market cap**, **share price**, revenue and income snapshots, CEO pointers, **sector type** and **headquarters** location. Price history is shown as OHLC candlestick charts (open, high, low, close per period). The Bonds table splits into Corporate and Sovereign; sovereign bonds show the issuing country's flag.
 
+### Tax and holding periods
+
+Short-term share gains use income tax rates. Long-term gains use capital gains rates, starting at 48 turns after acquisition. The sale preview itemizes cost basis, gains and withholding. See [Player share-sale withholding](./corporations.md#player-share-sale-withholding).
+
 ## Data
 
 | Collection | Fields | Access | Player-visible |
