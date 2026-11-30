@@ -135,12 +135,11 @@ During a presidential **general election**, active candidates can **Travel** to 
 
 #### Phase 4: Prime Minister
 
-- After each Commons cycle resolves, seat totals are summed nationally by party
-- The **largest-party leader** is nominated as Prime Minister candidate
-- A **confidence vote** among all MPs determines whether they're confirmed
-- Confirmed PMs gain the highest action bonus and fund generation in the game
-- **No-confidence motions**: MPs from the ruling block can trigger a vote to remove the sitting PM; if it passes, a new confidence process begins
-- Use the UK Government hub at `/executive/uk` for seat totals, government status, and confidence votes
+- After each Commons cycle resolves, seat totals are summed nationally by party.
+- After a scheduled election, an incumbent who keeps their Commons seat faces a confidence motion. A tie keeps the incumbent in office.
+- When the government is pending, a qualifying party or coalition chair can nominate an eligible Commons player. An appointment vote needs more ayes than nays.
+- Any elected Commons member can propose a no-confidence motion, including a member of the opposition. A successful vote removes the PM and opens government formation.
+- Use the UK Government hub at `/executive/uk` for seats, formation and confidence votes. See [Parliamentary Government](./parliamentary-government.md) for the full process.
 
 ---
 
