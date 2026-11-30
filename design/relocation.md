@@ -201,7 +201,7 @@ For a corporate move with the character: a corporation with 2,000,000 shares at 
 
 ## Failure and recovery
 
-- **A relocation fails.** The session rolls back the relocation writes. In the combined flow a rejected economic response also rolls back the headquarters and payment writes. Check the returned error and resolve the indicated guard before retrying.
+- **A relocation write fails before commit.** The session rolls back the relocation writes. In the combined flow a rejected economic response also rolls back the headquarters and payment writes. Check the returned error and resolve the indicated guard before retrying. Notifications and election follow-up run after commit.
 - **Bond issuance cannot be published.** A frozen bond quote is kept on the corporation and the player must retry the same move and payment method; other targets are refused with `409` until it completes.
 - **Cooldown stuck or wrongly applied.** An admin can clear `lastRelocatedAt` and `lastRelocatedTurn` for a user through the admin movement reset.
 - **Leftover roles after a country change.** Repaired by re-running the cross-country cleanup through the admin country override.
