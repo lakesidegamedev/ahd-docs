@@ -24,7 +24,7 @@ The abstract internal unit solves this, each currency floats independently. US i
 
 ### Country scope
 
-`CurrencyCode` (`src/lib/constants/currencyCodes.ts`) defines 29 currency codes. Of these, `FOREX_ACTIVE_CURRENCIES` (same file) lists 28 as active in the forex system: USD, GBP, JPY, EUR, IEP, CNY, BRL, NGN, SUR, RUB, DDM, FRF, ITL, ESP, SEK, TRL, GRD, ATS, FIM, PLZ, HUF, ROL, BGL, CSK, YUD, PLN, RON, BGN. The only code not active in forex is `CAD`, reserved for a country not yet playable. `FOREX_ACTIVE_COUNTRIES` (same file) lists 18 countries that own an `exchangeRates` row in any preset; which of them are processed in a given world comes from `getPresetMonetaryScope(preset).forexCountries` (`src/lib/monetaryPolicy/presetMonetaryScope.ts`). Several countries can share one currency (UK, Scotland and Wales share GBP, with UK as the anchor; `CURRENCY_ANCHOR_COUNTRY` in `src/lib/constants/currencyCodes.ts`).
+The global `FOREX_ACTIVE_CURRENCIES` allowlist contains 30 currencies, including CAD and both Turkish denominations (TRL and TRY). `FOREX_ACTIVE_COUNTRIES` has 19 country entries. The scenario's actual country and bank scope comes from `getPresetMonetaryScope`. Several countries can share a currency. Scotland and Wales share GBP with the UK as its anchor. See [Monetary system](./monetary-system-as-shipped.md#forex) and `src/lib/constants/currencyCodes.ts`.
 
 ### Internal unit calibration
 
@@ -277,7 +277,7 @@ With auto-convert **off** (`autoConvertEnabled === false`), insufficient foreign
 
 #### Foreign income handling
 
-Live behaviour: foreign dividends and bond coupons are converted automatically to the holder's home currency at the market-maker base spread when forex is enabled (trade sources `auto_dividend` and `auto_coupon`, `src/lib/db/types/tradeHistory.ts`). CEO salary is paid in the corporation's currency and deposited into the matching personal slot with no conversion. Party-related income and fund generation go to `currencyBalances.campaign`.
+With forex enabled, a player's foreign dividends, bond coupons and bond maturity payments convert to their home currency at the market-maker base spread. The bond payment begins in the denomination written on the bond, even when the issuer has changed currency. See `src/lib/turn/bondTurn.ts` and the `auto_dividend` and `auto_coupon` trade sources. CEO salary is paid in the corporation's currency and deposited into the matching personal slot with no conversion. Party-related income and fund generation go to `currencyBalances.campaign`.
 
 > **Not shipped as designed (checked 2026-10-29):** the proposal for a per-holding income preference ("receive in foreign currency" or "auto-convert") was never built. No `incomeConversionPreference` field exists in the code.
 
