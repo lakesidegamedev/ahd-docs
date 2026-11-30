@@ -135,6 +135,14 @@ PM fires anytime                Government transition occurs
 - **When**: Any time; no Senate vote required to remove.
 - **Effect**: Member immediately removed from `cabinetMembers`; position becomes vacant. A player holder gets a "Removed from Cabinet" notification.
 
+### Removal by impeachment
+
+US cabinet appointments and the US Vice President can be targeted through the House and Senate impeachment process. National cases use a strict majority of all House seats for articles and two-thirds of all Senate seats for conviction, with 24 turns per vote.
+
+In `src/lib/impeachment/fileArticles.ts`, `targetCabinetMemberId` binds a cabinet case to the matching non-acting appointment. A player appointee can be selected. An NPP appointee also needs a confirmed nomination matching the position, holder and confirmation time. If the appointment changes before resolution, the stale case cannot remove the replacement. See `src/lib/turn/impeachmentLifecycle.ts`.
+
+A conviction removes the targeted appointment or vice-presidential office. Other offices held by the target are preserved. See `src/lib/impeachment/removeImpeachedExecutive.ts` and the [player impeachment guide](https://ahousedividedgame.com/wiki/impeachment).
+
 ### Government transition (automatic dismissal)
 
 When a government changes hands, the entire cabinet is automatically cleared:
