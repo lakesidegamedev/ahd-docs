@@ -185,7 +185,7 @@ Seed rates live in four authored tables in `src/lib/constants/currencies.ts`: `I
 
 ### Savings and the real rate
 
-The central bank base rate uses half the real prime rate. `savingsApyPercent` in `src/lib/currency/savingsInterest.ts`:
+The central bank base rate uses half the real prime rate. `savingsApyPercent` in `src/lib/currency/rules/savingsInterest.ts`:
 
 `apy = max(SAVINGS_REAL_RATE_FLOOR_PERCENT, prime - inflation) / 2 + depositBonus`
 
@@ -319,7 +319,7 @@ A US world in 2025. The committee carries a hike from 4.00% to 4.75%. Inflation 
 | A forex rate stays inside the clamp band around the base rate | `clampRate`, tested in `src/lib/currency/rateCalculation.test.ts` |
 | A spread fee splits 25 / 25 / 50 and the three shares sum to the fee | Ratios in `src/lib/constants/currencies.ts`; `src/lib/currency/spreadFees.test.ts` |
 | Outstanding LOC never exceeds 70% of deposits plus reserves at the time of a draw | `availableForExchangeInternal` and the reserve transfer cap; `src/lib/lineOfCredit/locMath.test.ts` |
-| Savings interest is not paid twice | The accrual update filters on the balance and holder it read, so a concurrent change misses instead of paying on a stale balance; no dedicated test for `savingsInterestTurn` |
+| Savings interest is not paid twice | The accrual update filters on the balance and holder it read. The settlement and rerun tests cover duplicate credits and interrupted writes. |
 
 ## Failure and recovery
 
@@ -356,11 +356,11 @@ Affects:
 | Independence and limits | `centralBank/governance.test.ts`, `centralBank/independence.test.ts`, `centralBank/rateLimits.test.ts`, `centralBank/credibility.test.ts` |
 | Corridor, reserves | `centralBank/rateCorridor.test.ts`, `centralBank/reservePortfolio.test.ts`, `centralBank/reserveCurrencyRanking.test.ts`, `centralBank/reservePoolTransfer.test.ts`, `centralBank/reservePoolTransferCommands.test.ts` |
 | Forex | `currency/rateCalculation.test.ts`, `currency/rateCalculation.fractional.test.ts`, `currency/spreadFees.test.ts`, `currency/tradeFees.test.ts`, `turn/forexTurn.test.ts`, `constants/currencies.test.ts`, `constants/currencies.eraRate.test.ts` |
-| Savings | `currency/savingsInterest.test.ts`, `turn/nppSavingsInterest.test.ts` |
+| Savings | `currency/savingsInterest.test.ts`, `turn/nppSavingsInterest.test.ts`, `turn/savingsInterestAtomic.test.ts`, `turn/__tests__/savingsInterestRerun.test.ts` |
 | Lines of credit | `lineOfCredit/creditMath.test.ts`, `lineOfCredit/locMath.test.ts`, `lineOfCredit/locMath.paymentMode.test.ts`, `lineOfCredit/buildSnapshot.test.ts`, `lineOfCredit/garnishment.test.ts`, `turn/lineOfCreditTurn.test.ts` |
 | Central bank pricing | `monetaryPolicy/centralBankPricing.test.ts`, `monetaryPolicy/centralBankPricingRollout.test.ts` |
 
-Gaps: there is no test file for `updatePrimeRate.ts` itself (the machine under it is covered), none for `turn/savingsInterestTurn.ts`, and none for `turn/forexLimitOrders.ts`.
+Gaps: there is no test file for `updatePrimeRate.ts` itself (the machine under it is covered), and none for `turn/forexLimitOrders.ts`.
 
 ## Known issues and history
 
