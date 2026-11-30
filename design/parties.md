@@ -155,15 +155,9 @@ The national party Chair can expel a regular member via the **Chair Office** tab
 
 ### Speaker of the House
 
-The Speaker is elected by the full House using a multi-candidacy model.
+The Speaker ballot opens for 24 turns when the office becomes vacant and can reopen after a House general election. Seated player representatives may declare during the ballot and vote for one candidate. The candidate with the most votes at the close wins. Earliest declaration breaks a tie. See [Speaker of the House](./congress-speaker.md) for the election triggers, tally and API.
 
-1. Any sitting House member (player or NPP) may declare their own candidacy at any time.
-2. Multiple candidacies can be active simultaneously.
-3. Each House member casts one vote for one candidate; switching votes is allowed.
-4. The first candidate to reach a simple majority of all filled House seats wins and is confirmed Speaker.
-5. All other active candidacies are marked `failed`.
-
-US congressional leadership voting is player-only in live NPP behavior: NPPs do not autonomously vote in Speaker, House leadership or Senate leadership elections. Leadership pages and player whip tools still exist for player coordination. API: `GET /api/congress/speaker` returns `activeCandidacies[]`, `houseTotal`, `majority`, `isHouseMember`, `hasActiveCandidacy` and `myVoteId`; `POST /api/congress/speaker` takes actions `declare`, `withdraw` and `vote`.
+NPPs do not autonomously vote in Speaker, House leadership or Senate leadership elections. Hard NPP leadership whips can record a vote where the target is eligible. See [Party Whips](./party-whips.md).
 
 ### NPP influence
 
@@ -184,10 +178,10 @@ There is no chance roll. Party-level NPP management (stat boosts, loyalty, coope
 
 ### Whip system
 
-Party leadership can issue whip directives to players and NPP legislators. NPP congressional leadership voting is not a live turn-system behavior, so the NPP whip gameplay is bill-facing.
+Party leadership can issue whip directives to players and NPP legislators. A successful Hard whip can immediately record an eligible NPP vote on a bill or a congressional leadership ballot.
 
 - **Access:** state or regional party (Chair and Vice Chair) for local NPP whip authority; national party (Chair and Vice Chair) for federal authority plus whatever local fallback the route supports; caucuses for a caucus-only whip surface.
-- **Targets:** bills (the primary active NPP whip target) and player leadership votes.
+- **Targets:** bills and congressional leadership ballots. See [Party Whips](./party-whips.md) for eligibility and limits.
 - **Attempts:** NPP bill whips allow at most 2 attempts per bill and chamber; the player whip allows 1 per chamber (`buildBillWhipPanelData`, `src/lib/congress/billWhipPanelData.ts`). NPP bill whips support `Soft` and `Hard`. State or regional whips take precedence over national whips where both apply.
 - **Compliance:** `Hard` whips use a hidden loyalty and stubbornness success roll (`src/lib/partyWhips/whipSuccess.ts`, maximum chance `WHIP_MAX_SUCCESS_CHANCE = 95`) with an immediate vote write on success. `Soft` whips are advisory pressure fed into later autonomous cross-pressure voting. Party pages surface active Defiance, which clears when the NPP comes back into line.
 - **API:** `GET /api/parties/[id]/whippable-bills`, `GET /api/parties/[id]/whippable-leadership`, `GET /api/state/[id]/party/[partyId]/whippable-bills`, `POST /api/state/[id]/party/[partyId]/whip`.

@@ -529,6 +529,10 @@ Players can buy and sell shares from the Shares tab on any corporation page:
 - **Escrow:** Buy orders hold funds in escrow; sell orders reserve shares until filled or cancelled
 - **Public float:** Shares available for purchase. Increased by CEO issuance and sell orders; decreased by buy orders
 
+#### Player share-sale withholding
+
+Share lots held for 48 turns or more qualify as long-term. If both long- and short-term holdings are available, the seller must select which holding term to sell. Short-term gains use income tax rates and long-term gains use capital gains tax rates. Both use the seller's applicable national and regional rates. The sale quote shows cost basis, gains, applicable rates, withholding and net proceeds. See `src/lib/corporations/rules/holdingTerms.ts`, `src/lib/corporations/rules/saleTaxBreakdown.ts` and `src/lib/corporations/commands/shareTrading/quoteSaleTax.ts`.
+
 #### CEO Share Issuance
 
 - **Public issuance:** Issue up to 50% of outstanding shares (`MAX_PUBLIC_ISSUANCE_PERCENT`) to the public float (dilution)
