@@ -246,13 +246,17 @@ Campaign actions raise favorability and influence; ads raise recognition and fav
 
 ### Candidacy rules
 
-- **One office at a time**: Players can only run for one office per election cycle
-- **Home state only**: `homeState === election.state`; out-of-state returns 403. **Exception**: President (`state: "US"`), any state.
+- **One office at a time**: one active candidacy at a time, including in an election that finished voting and still awaits resolution
+- **Home state only**: `homeState === election.state`; out-of-state returns 403. Nationwide executive elections and eligible national-list filings are exempt from the region match.
 - **Party**: Characters run under their current party affiliation. Independents can run in the "independent" party primary, no penalty at entry, but general-election vote penalties apply (see [Presidential](#presidential-election)).
 - **Declaration**: Must declare during primary phase. Independents run in the "independent" party primary like any other party, no general-phase exception.
 - **House/State Senate**: Candidates may request multiple seats (`seatsRequested`)
 - **Country restriction**: `character.countryId === election.countryId`; cross-country entry returns 403
 - **Executive term limit**: a nationwide executive race rejects a candidate who has reached the country's limit, see [Executive Term Limits](./executive-term-limits.md)
+- **Existing seats**. A seated US senator can run again only in their current Senate class. A Commons MP holding a seat in the affected region must resign before entering a by-election there.
+- **One-party states**. The filing route applies the current regime rules. It can block independents and banned parties and restrict certain executive offices to the ruling party.
+- **Withdrawal**. Most voluntary withdrawals bar re-entry. Hungary's 1991 and Bulgarian founding district filings are exceptions that reactivate the withdrawn candidacy.
+
 
 ### Election entry API
 
