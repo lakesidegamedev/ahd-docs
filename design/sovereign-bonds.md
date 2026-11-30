@@ -242,7 +242,9 @@ When current rates rise above the bond's fixed coupon, price falls below par (an
 As `turnsRemaining` shrinks toward 0, `yearsRemaining` shrinks with it, so the discount factor and annuity factor both converge and the formula naturally pulls the price toward 1.0 (par) as maturity approaches, no separate dampening scalar is applied.
 
 **Payment obligation:**
-Coupon payments are paid from the federal budget each turn. A country that cannot sustain demand for its debt runs into the sovereign-default crisis subsystem below. "Monetize" (print money to cover the debt) is one of the four executive-selected resolution paths in that subsystem, not an automatic fallback that fires on every missed payment, see Resolution paths below.
+When the Treasury cash ledger is enabled, sovereign coupons are funded from available Treasury cash. Unpaid coupon claims can remain in arrears, and funded maturity settlement can wait for cash or refinancing. The coupon and maturity paths deposit the bond's denomination directly into the regular character or imperial wallet when forex is enabled. Legacy sovereign payments for regular characters follow the bond turn's home-currency conversion. See `src/lib/banking/rules/sovereignCoupons.ts` and `src/lib/turn/bondTurnSovereignPlan.ts`.
+
+A separate failed-auction crisis may lead to repudiation, restructuring, a bailout or a decision to monetize. See [Sovereign default crisis](#sovereign-default-crisis).
 
 ### Constants
 

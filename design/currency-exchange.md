@@ -277,7 +277,7 @@ With auto-convert **off** (`autoConvertEnabled === false`), insufficient foreign
 
 #### Foreign income handling
 
-With forex enabled, a player's foreign dividends, bond coupons and bond maturity payments convert to their home currency at the market-maker base spread. The bond payment begins in the denomination written on the bond, even when the issuer has changed currency. See `src/lib/turn/bondTurn.ts` and the `auto_dividend` and `auto_coupon` trade sources. CEO salary is paid in the corporation's currency and deposited into the matching personal slot with no conversion. Party-related income and fund generation go to `currencyBalances.campaign`.
+With forex enabled, a regular player character's foreign dividends, corporate bond payments and legacy sovereign bond payments convert to home currency at the market-maker base spread. With the Treasury cash ledger enabled, sovereign coupons and maturity payments are settled in the bond's currency directly into the character's corresponding wallet balance. See `src/lib/turn/bondTurn.ts`, `src/lib/banking/rules/sovereignCoupons.ts` and `src/lib/turn/bondTurnSovereignPlan.ts`. CEO salary is paid in the corporation's currency and deposited into the matching personal slot with no conversion. Party-related income and fund generation go to `currencyBalances.campaign`.
 
 > **Not shipped as designed (checked 2026-10-29):** the proposal for a per-holding income preference ("receive in foreign currency" or "auto-convert") was never built. No `incomeConversionPreference` field exists in the code.
 
