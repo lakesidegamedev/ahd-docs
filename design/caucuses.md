@@ -92,11 +92,13 @@ Caucus NPP membership is relationship-sensitive over time.
 
 ### Caucus treasury
 
-Caucuses maintain their own treasury and can tax caucus funds at `0-5%`. Current caucus treasury controls in `Chair's Office`:
+A caucus can charge tax from 0% to 5% of each member's estimated per-turn campaign income. The turn deducts it from campaign funds when the member has enough to cover the charge. Current caucus treasury controls in `Chair's Office`:
 
 - edit caucus `Tax`
 - send caucus funds to active caucus member players
 - transfer caucus funds back to the parent national party treasury
+
+Player sends require the caucus chair or an admin and a recipient who is an active player member in the same country's party. The limit check sums that recipient's national party, regional party and caucus transfers for the turn. The paying caucus's country sets the base limit. Separate chair and vice-chair holders multiply it by five. For the US, that is $2 million at the base rate and $10 million with two distinct officers. Player sends pause when an open national party leadership ballot closes within two turns and resume after resolution. Admins bypass the cap and election freeze. See `src/lib/treasury/payoutCap.ts`, `src/lib/treasury/payoutCapValues.ts` and `src/lib/parties/leadershipElectionFreeze.ts`.
 
 These actions create treasury audit rows so caucus spending remains visible in the broader party record.
 
