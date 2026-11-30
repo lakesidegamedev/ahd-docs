@@ -10,6 +10,10 @@ Player guide: [Interbank Lending](https://www.ahousedividedgame.com/wiki/interba
 
 When the currency uses authoritative savings accounts, the failed bank's player savings are cash-backed liabilities and settle alongside household deposits. The estate pays secured central bank facilities first. Its remaining cash goes to deposits, with the insurance fund and Treasury covering any shortfall. Accounts can freeze during settlement and reopen at the central bank after the transfer. Currencies on the older model keep the savings backing at the central bank. For those accounts, resolution switches only the recorded holder. See `src/lib/banking/depositBookReturn.ts` and `src/lib/banking/rules/policy.ts`.
 
+### Insurance premium basis
+
+The **Insured cap** on the Central Bank's Insurance tab limits the amount of each player's balance included in the premium basis. Household balances enter that calculation in full. The base premium starts at 0.4% per game year, can rise to 2% with measured claims and recoveries, and is adjusted for reserve coverage. On failure, the settlement waterfall uses the full cash-backed deposit liability. Treasury cash or backstop bond proceeds can fund the part the estate and insurance fund cannot cover. See `src/lib/banking/insurancePremium.ts`, `src/lib/banking/rules/insurance.ts` and `src/lib/banking/depositBookReturn.ts`.
+
 ## Rules
 
 ### Constants

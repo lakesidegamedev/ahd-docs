@@ -140,7 +140,9 @@ Chairs can move money between `forexRevenue` and `reserveBalance`, with limits i
 
 ### Forex
 
-Twenty-eight currencies trade: `FOREX_ACTIVE_CURRENCIES` (`src/lib/constants/currencyCodes.ts`) is USD, GBP, JPY, EUR, IEP, CNY, BRL, NGN, SUR, RUB, DDM, FRF, ITL, ESP, SEK, TRL, GRD, ATS, FIM, PLZ, HUF, ROL, BGL, CSK, YUD, PLN, RON and BGN. Nigeria trades even while the country is still coming soon, because its sovereign bonds already settle in NGN and holders would otherwise be trapped; the same logic keeps the 1979 only countries exchangeable in every era. Which of these currencies have a central bank is a separate, preset aware scope (`src/lib/monetaryPolicy/presetMonetaryScope.ts`).
+The global `FOREX_ACTIVE_CURRENCIES` allowlist has 30 entries in `src/lib/constants/currencyCodes.ts`: USD, CAD, GBP, JPY, EUR, IEP, CNY, BRL, NGN, SUR, RUB, DDM, FRF, ITL, ESP, SEK, TRL, TRY, GRD, ATS, FIM, PLZ, HUF, ROL, BGL, CSK, YUD, PLN, RON and BGN. A preset can seed a smaller set of central banks through `src/lib/monetaryPolicy/presetMonetaryScope.ts`.
+
+The central bank page shows Savings when its currency is on the allowlist. It shows Line of credit when borrowing is enabled and FX intervention when the bank exposes intervention data, both for allowlisted currencies. API guards differ by feature. Savings opening checks the currency and liquid cash and restricts foreign accounts when forex is off. Line of credit opening requires forex and the credit feature. Intervention checks the bank, an exchange-rate row, chair or admin authority, and applicable currency-peg rules.
 
 Rates are quoted as local currency per one internal unit (₳). Higher rate means a weaker currency, which is why `computeStrengthVsReferencePercent` in `src/lib/forex/rateSemantics.ts` returns `(referenceRate / currentRate - 1) * 100` for strength while `computeRawRateVsReferencePercent` returns the plain rate change. Mixing the two is the classic way to read a devaluation as a rally.
 
@@ -364,7 +366,6 @@ Gaps: there is no test file for `updatePrimeRate.ts` itself (the machine under i
 
 ## Known issues and history
 
-- The Central Banks and Savings wiki pages say savings and loans work for "the 18 main" tradable currencies. The code has 28 entries in `FOREX_ACTIVE_CURRENCIES`, including the Eastern bloc currencies and their successors. The wiki count is stale.
 - The committee exists for the US only (`FOMC_COMMITTEE_COUNTRY_IDS`). The Central Banks wiki table agrees.
 - `LOC_DTI_MAX_FRACTION` and `LOC_NET_WORTH_LIMIT_MULTIPLIER` are file-local constants in `locMath.ts`, as is `NPP_CHAIR_HIGH_INFLATION_GAP`, so other code cannot import them.
 - The savings pool-share cap reads a pool total that is one turn old.
