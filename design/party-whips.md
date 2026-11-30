@@ -96,7 +96,7 @@ When an NPP votes on a bill in the turn (`src/lib/turn/npp/billVoting.ts` for fe
 
 ### Leadership elections
 
-US congressional leadership elections are **player-only** in live NPP behaviour. The turn processor counts `speakerVotes` as a constant 0 (`src/lib/turn/nppBehavior.ts`), so NPPs never vote in Speaker, House or Senate leadership races on their own. Whip helpers for NPP leadership votes (`applyWhipVotesToLeadership`) still exist and a chair's hard whip writes NPP leadership votes directly with no roll (see Edge cases), but autonomous NPP congressional leadership voting is not an active simulation system.
+US congressional leadership ballots accept player votes and NPP votes entered through a whip. The turn processor does not generate independent NPP leadership votes. A Hard whip records the target candidate's vote for each eligible NPP without a roll. A Soft whip runs the loyalty and stubbornness check and may record a fallback vote when the NPP resists. See `src/lib/congress/applyWhipVotes.ts` and `src/lib/partyWhips/commands/issueNationalPartyWhip.ts`.
 
 ### Defiance
 
@@ -244,7 +244,7 @@ Gaps: the state whip route has no general route test, and no test exercises the 
 
 - **Caucus whips have no turn-time effect.** The autonomous resolver passes `caucusWhip: null`, so a caucus whip changes votes only through its issue-time path. The player wiki lists caucus whip pressure (40, with a core-position bonus of 20) in its key numbers as if it fed NPP decisions at the turn; it does not.
 - **Caucus force table is partly dead.** `computeWhipForce` uses only the `soft` value (40) of `CAUCUS_WHIP_BASE_BY_MODE` regardless of the whip's mode; the hard (80) and free (0) entries are unused.
-- **US congressional leadership elections are player-only** for autonomous NPP behaviour (`speakerVotes` is a constant 0), though a chair's hard whip can still write NPP leadership votes.
+- **NPP leadership votes** are entered through a whip. The turn processor reports zero autonomous Speaker votes.
 - Ticket #959: leadership and vacate-motion whips are scoped to the current election instance.
 - The roll curve is described in code as deliberately generous so same-party NPPs usually comply.
 
