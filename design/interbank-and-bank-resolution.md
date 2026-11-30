@@ -2,9 +2,13 @@
 
 ## Summary
 
-This covers three related pieces of the private banking system: the interbank market and central-bank margin line (`src/lib/banking/interbank.ts`), what happens to a bank's outstanding loan book after it fails (`src/lib/banking/deadBankLoans.ts`), and the NPP-run banks that seed into every eligible country (`src/lib/banking/npcBanks.ts`). All three sit inside the wider private banking system in `src/lib/banking/`, which also covers charters, deposits, reserves, capital adequacy, the discount window, and deposit insurance (not documented here). Every path in this doc is gated behind the `privateBankingEnabled` flag on `gameConfig` (`src/lib/banking/featureFlag.ts`), with the exception of NPC bank seeding (see Configuration).
+This covers three related pieces of the private banking system: the interbank market and central-bank margin line (`src/lib/banking/interbank.ts`), what happens to a bank's outstanding loan book after it fails (`src/lib/banking/deadBankLoans.ts`), and the NPP-run banks that seed into every eligible country (`src/lib/banking/npcBanks.ts`). All three sit inside the wider private banking system in `src/lib/banking/`, which also covers charters, deposits, reserves, capital adequacy, the discount window, and deposit insurance. Every path in this doc is gated behind the `privateBankingEnabled` flag on `gameConfig` (`src/lib/banking/featureFlag.ts`), with the exception of NPC bank seeding (see Configuration).
 
 Player guide: [Interbank Lending](https://www.ahousedividedgame.com/wiki/interbank-lending) (NPC banks and the wider banking system: [Private Banking](https://www.ahousedividedgame.com/wiki/private-banking))
+
+### Player savings when a bank fails
+
+When the currency uses authoritative savings accounts, the failed bank's player savings are cash-backed liabilities and settle alongside household deposits. The estate pays secured central bank facilities first. Its remaining cash goes to deposits, with the insurance fund and Treasury covering any shortfall. Accounts can freeze during settlement and reopen at the central bank after the transfer. Currencies on the older model keep the savings backing at the central bank. For those accounts, resolution switches only the recorded holder. See `src/lib/banking/depositBookReturn.ts` and `src/lib/banking/rules/policy.ts`.
 
 ## Rules
 

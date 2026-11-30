@@ -185,7 +185,7 @@ Seed rates live in four authored tables in `src/lib/constants/currencies.ts`: `I
 
 ### Savings and the real rate
 
-Savings pay half the REAL prime rate. `savingsApyPercent` in `src/lib/currency/savingsInterest.ts`:
+The central bank base rate uses half the real prime rate. `savingsApyPercent` in `src/lib/currency/savingsInterest.ts`:
 
 `apy = max(SAVINGS_REAL_RATE_FLOOR_PERCENT, prime - inflation) / 2 + depositBonus`
 
@@ -196,6 +196,8 @@ with `SAVINGS_REAL_RATE_FLOOR_PERCENT = 0.5`, so the floor APY is 0.25% before t
 Accrual is simple, per turn: `balance * (apy / 100) / TURNS_PER_YEAR`, rounded to whole yen for JPY and two decimals otherwise (`roundSavingsAmount`). A prime rate at or below 0 pays nothing. Interest accrues every turn into `currencyBalances.pendingSavingsInterest` but is credited to the balance once every `SAVINGS_CREDIT_INTERVAL_TURNS = TURNS_PER_YEAR / 4 = 12` turns (a game quarter, when `turn % 12 == 0`); `turnsUntilSavingsCredit` drives the countdown players see.
 
 One more guard: `SAVINGS_POOL_SHARE_CAP = 0.25`. Interest accrues only on the lesser of the account's balance and 25% of the whole national pool for that currency (`interestEligibleBalance`), so a single actor cannot become nearly all of a currency's savings and farm the pool's interest. It binds only on accounts above that share. The pool total the turn uses is `centralBanks.nationalSavingsBalance`, written during the accrual pass of the previous turn, so it is one turn stale; when it is zero the full balance is eligible. Every credit, deposit and withdrawal writes a `savingsLedger` row via `src/lib/savings/ledger.ts` with the balance after, so the player's statement is a real ledger, not a recomputation.
+
+Private bank interest depends on the savings account model for the currency. Where `savingsAccountsMode` is `authoritative` and the currency appears in `savingsAccountsReadCurrencies`, private bank deposits are cash-backed liabilities. The bank pays its full deposit rate each turn, subject to available reserves. Elsewhere, the central bank still accrues the base component quarterly and the private bank pays the premium each turn. The funded bank path credits interest after personal tax through `creditIncomeAfterTax`. See `src/lib/banking/processBank.ts`, `src/lib/banking/rules/policy.ts` and `src/lib/turn/savingsInterestTurn.ts`.
 
 ### Lines of credit
 
@@ -216,8 +218,10 @@ Three caps bound borrowing, in `src/lib/lineOfCredit/locMath.ts`:
 | Cap | Rule |
 | --- | --- |
 | System wide | One currency exchange may lend at most `LOC_DEPOSIT_FRACTION = 0.7` of its savings deposits plus reserves; `availableForExchangeInternal` subtracts every borrower's outstanding principal and arrears |
-| Debt to income | `LOC_DTI_MAX_FRACTION = 0.7` caps the scheduled per turn payment at 70% of per turn income, so the maximum principal is `(0.7 * incomePerTurn) / LOC_PER_TURN_PAYMENT_RATE`; income of zero means a limit of zero |
+| Debt to income | `LOC_DTI_MAX_FRACTION = 0.7` caps the scheduled per turn payment at 70% of per turn income, so the maximum principal is `(0.7 * incomePerTurn) / LOC_PER_TURN_PAYMENT_RATE`; when the income cap is zero, the borrow limit uses the equity cap |
 | Equity | `LOC_NET_WORTH_LIMIT_MULTIPLIER = 1` caps total exposure at current economic equity; net worth already excludes LOC debt, so debt funded bond or stock purchases cannot recursively inflate the ceiling |
+
+When `equityCashoutLimitsStage` is enabled, the equity cap uses a reduced value for shares in companies where the borrower is CEO or owns more than 20% of shares. Those shares count at the lower of tangible book per share and half the public quote. Acquisitions within the last 24 turns count at zero if the borrower also drew credit in that window. The adjusted cap controls new draws. See `src/lib/lineOfCredit/buildSnapshot.ts` and `src/lib/lineOfCredit/controlledEquity.ts`.
 
 ### Money supply aggregates
 
