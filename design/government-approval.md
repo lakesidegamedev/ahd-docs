@@ -71,6 +71,12 @@ Built in `snapshotApprovalHistory` (`src/lib/utils/governmentApproval.ts`) and s
 
 Region-level modifiers (State of the State address, Fairness Act drag) are added to the state's own approval before damping.
 
+### Country announcements
+
+The executive's **Country announcement** form sends an in-game notification to player characters in the same country. It does not write an approval modifier. The head of government, cabinet members and the vice president can send one announcement each per 12 real hours, measured from the sender's previous announcement.
+
+`GET /api/country/[code]/executive/announcements` returns the current character's eligibility. `POST` takes a title of up to 120 characters and a message of up to 2,000 characters, then checks current office and the cooldown. The sender timestamp and recipient notifications are written in one session. See `src/lib/executive/announcements/send.ts` and `src/app/whitehouse/CountryAnnouncement.tsx`.
+
 ### Approval modifiers
 
 Named conditions that fire when **all** their metric thresholds are met simultaneously. Multiple modifiers stack (their effects sum). Labels describe the **metric state**, not a political judgment. Single-condition modifiers fire more easily; multi-condition ones carry stronger effects. Maximum effect per modifier is ±3. The net positive total from named modifiers is capped at +8 (`POSITIVE_MODIFIER_NET_CAP` in `src/lib/approval/activeModifier.ts`); negatives are uncapped. Thresholds in the tables are base values and can shift by era and country. High immigration (migrationRate) is modelled as a net negative. Thresholds are calibrated so both US and UK realistic national averages trigger meaningful conditions.

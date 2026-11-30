@@ -26,7 +26,7 @@ Player guide: [Congress Leadership](https://www.ahousedividedgame.com/wiki/congr
 | No candidates | Role is vacated and the election closes | `resolveLeadershipElection` |
 | Withdrawal cost | 3 political influence (NPI), must have at least 3; logged to `influenceHistory` | `src/app/api/congress/house-leadership/route.ts`, `senate-leadership/route.ts`, `src/lib/congress/speaker/actions.ts` |
 | One race at a time | A character can hold one open candidacy across Speaker, House and Senate leadership | `src/lib/congress/leadershipRaceGuard.ts` |
-| NPPs | Do not run or vote in leadership elections (player-only) | `src/app/api/congress/speaker/route.ts`, `src/lib/congress/leadershipElections.ts` |
+| NPPs | Do not run or vote autonomously. A successful Hard leadership whip can record an eligible NPP vote. | `src/lib/congress/leadershipElections.ts`, `src/lib/congress/applyWhipVotes.ts` |
 | Cabinet confirmation window | 24 hours | `VOTING_DURATION_HOURS` in `src/app/api/whitehouse/cabinet/nominations/route.ts` |
 | Action bonus | Speaker +3; Majority and Minority Leaders (both chambers) +2; Pro Tempore +1; each Whip +1; highest only | `LEADERSHIP_ACTION_BONUS` in `src/lib/actions/positionNiBonus/rules.ts` |
 | National influence tier | Speaker, Majority Leaders, Pro Tempore 2.0; Minority Leaders 1.5; Whips none; highest across all offices, not stacked | `CONGRESS_LEADER_NI_BONUS` in `src/lib/actions/positionNiBonus/rules.ts` |
@@ -48,13 +48,13 @@ Each role has one policy in `POLICY_BY_ROLE` (`src/lib/congress/leadership/roleP
 
 Why the split: the Speaker presides over everyone, so the whole chamber chooses; majority offices belong to the party that runs the floor, so a coalition partner cannot take them; minority offices go to parties that are not in the governing bloc.
 
-The majority bloc is the largest coalition or single unaffiliated party (`src/lib/congress/blocs.ts`); the minority bloc is the second largest, and its dominant party is the one minority roles are compared against.
+The majority bloc is the largest coalition or single unaffiliated party (`src/lib/congress/blocs.ts`); the minority bloc is the second largest, and its dominant party determines whether the post-election trigger reopens a minority race. Seated parties outside the majority bloc can run and vote in an open minority race.
 
 ### House: Speaker, Majority Leader, Minority Leader, Whips (24-hour plurality)
 
 - **Status**: Implemented.
 - **Flow**: These elections auto-open for 24 hours when a House general election resolves, but only for a role whose controlling party differs from the current holder's party, or whose seat is vacant (`hasControllingPartyChanged` in `src/lib/congress/leadershipElections.ts`). Majority roles and the Speaker are compared against the largest single party; minority roles against the minority bloc's dominant party. The sitting Speaker is auto-nominated if still seated. The sitting Majority Leader is auto-nominated when still seated and still in the largest party. The sitting Minority Leader is auto-nominated when still seated and still outside the majority bloc.
-- **Eligibility**: see the table above. Leadership elections are player-only.
+- **Eligibility**: see the table above. Players declare candidacies and cast their own ballots. See [Party Whips](./party-whips.md) for Hard whip effects on NPP votes.
 - **API**: `GET/POST /api/congress/speaker` (Speaker), `GET/POST /api/congress/house-leadership` (body `role: "majority_leader" | "minority_leader" | "majority_whip" | "minority_whip"`, actions: `start_election` | `declare` | `withdraw` | `vote`, plus admin-only `reset_election` and `force_end`).
 - **Data**: see Data. Helper: `getHouseComposition()` in `src/lib/congress/houseComposition.ts`.
 - **Whips**: Majority Whip and Minority Whip run in the same 24-hour cycle with the same reopen rule and the same party gates as the matching Leader.
