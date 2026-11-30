@@ -26,7 +26,17 @@ export const SOVEREIGN_ISSUANCE_INTERVAL_TURNS = 12;
 export const SOVEREIGN_BOND_MATURITY_TURNS = 48; // 1 year; default for single-series callers
 ```
 
-The quarter's issue amount is not one bond. It is split over a **maturity ladder** taken from the budget's `sovereignBondProfile`, or `SOVEREIGN_RECONCILE_DISTRIBUTION` (48 turns 25%, 96 turns 35%, 240 turns 40%) when none is set. Each rung is floored to whole 1,000 units and rungs under one unit are skipped (`planSovereignTranches`). When `sovereignIssuanceConsolidationEnabled` is on, rungs below `SOVEREIGN_MIN_TRANCHE_UNITS` (1,000 units, a face of 1,000,000) fold into the largest rung (`consolidateSovereignTranches`).
+The quarter's issue amount is split over a **maturity ladder**. A finance minister's `sovereignBondProfile` takes precedence. Without a profile, most presets use `SOVEREIGN_RECONCILE_DISTRIBUTION` (48 turns 25%, 96 turns 35%, 240 turns 40%). The `2027-default` preset also permits 480 and 1,440 turns and uses the rate-responsive debt manager in `src/lib/bonds/rules/sovereignTenors.ts`.
+
+| Policy rate compared with its history | 48 turns | 96 turns | 240 turns | 480 turns | 1,440 turns |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| At least 2 percentage points below its mean | 10% | 15% | 25% | 30% | 20% |
+| At its mean or with no usable history | 20% | 25% | 30% | 20% | 5% |
+| At least 2 percentage points above its mean | 35% | 30% | 25% | 10% | 0% |
+
+Between these points, the mix blends linearly. Shares round to 0.1 percentage points, with the rounding difference assigned to the 240-turn rung.
+
+Each rung is floored to whole 1,000 units and rungs under one unit are skipped (`planSovereignTranches`). When `sovereignIssuanceConsolidationEnabled` is on, rungs below `SOVEREIGN_MIN_TRANCHE_UNITS` (1,000 units, a face of 1,000,000) fold into the largest rung (`consolidateSovereignTranches`).
 
 #### Issuance Amount
 
@@ -54,7 +64,7 @@ With a finite recorded principal, the routine caps that adjusted maturing amount
 `couponRate = round2(primeRate + termPremium + credibilitySpread + issuerRiskSpread)` where the credibility term already includes the democratic-health spread (`calculateSovereignCouponRate`, `src/lib/bonds/rules/sovereignCreditSpread.ts`; `getSovereignCouponRate`, `src/lib/bonds/sovereign.ts`). Each spread is floored at 0 and the sum is rounded to two decimals:
 
 ```typescript
-const termPremium = SOVEREIGN_BOND_TERM_PREMIUMS[maturityTurns] ?? 0; // 48t: 0, 96t: 0.25pp, 240t: 0.75pp
+const termPremium = SOVEREIGN_BOND_TERM_PREMIUMS[maturityTurns] ?? 0; // 48t: 0, 96t: 0.25pp, 240t: 0.75pp, 480t: 1.25pp, 1440t: 1.75pp
 const credibilitySpread = sovereignCredibilitySpread(centralBank.chairInfamy ?? 0); // 0 with no bank
 const issuerRiskSpread = sovereignCreditSpreadPp(budget.creditRating); // CREDIT_RATING_SPREADS
 const democraticSpread = democraticHealthSovereignSpread(health);       // up to 2pp
@@ -76,7 +86,7 @@ const democraticSpread = democraticHealthSovereignSpread(health);       // up to
 | `issuerType`    | `"sovereign"`                                                                                                            |
 | `countryId`     | Any configured country code (for example `"US"`, `"UK"`)                                                                 |
 | `faceValue`     | $1,000 per unit (`BOND_UNIT_FACE_VALUE`)                                                                                 |
-| `maturityTurns` | 48 (1yr), 96 (2yr) or 240 (5yr) turns; scheduled issuance spreads across all three by the ladder above |
+| `maturityTurns` | 48 (1yr), 96 (2yr), 240 (5yr); the 2027 preset adds 480 (10yr) and 1,440 (30yr) |
 | `marketPrice`   | Starts at 1.0 (par)                                                                                                      |
 | `publicFloat`   | All units start in public float (AI market maker)                                                                        |
 | `holders`       | Players/corporations who purchase                                                                                        |
@@ -241,7 +251,7 @@ Coupon payments are paid from the federal budget each turn. A country that canno
 | --- | --- | --- |
 | `SOVEREIGN_ISSUANCE_INTERVAL_TURNS` | 12 | `src/lib/bonds/sovereign.ts` |
 | `SOVEREIGN_BOND_MATURITY_TURNS` | 48 | `src/lib/bonds/sovereign.ts` |
-| `SOVEREIGN_BOND_TERM_PREMIUMS` | 48t: 0, 96t: 0.25pp, 240t: 0.75pp | `src/lib/bonds/sovereign.ts` |
+| `SOVEREIGN_BOND_TERM_PREMIUMS` | 48t: 0, 96t: 0.25pp, 240t: 0.75pp, 480t: 1.25pp, 1440t: 1.75pp | `src/lib/bonds/sovereign.ts` |
 | `BOND_UNIT_FACE_VALUE` | 1,000 | `src/lib/constants/bonds.ts` |
 | `SOVEREIGN_CREDIBILITY_SPREAD_MAX_PP` | 1.5 | `src/lib/centralBank/marketEffects.ts` |
 | Market price clamp | 0.05 to 2.0; defaulted bond 0.1 | `calculateBondMarketPrice`, `src/lib/constants/bonds.ts` |
@@ -294,7 +304,7 @@ Holder balances change in character `cashOnHand`, corporate `liquidCapital`, fun
 | Setting | Default | Where set |
 | --- | --- | --- |
 | `sovereignIssuanceConsolidationEnabled` | `true` on fresh worlds and resets; absent means off (historical ladder) | `src/lib/seeds/reference/featureFlagDefaults.ts`, read in `issueScheduledSovereignBondSeries` |
-| `federalBudget.sovereignBondProfile` | unset (uses 25/35/40 ladder); changeable by the cabinet bond-profile route with a rate limit | `src/app/api/country/[code]/executive/cabinet/[positionId]/bond-profile/route.ts` |
+| `federalBudget.sovereignBondProfile` | unset (uses the classic mix or the 2027 debt manager by preset); changeable by the cabinet bond-profile route with a rate limit | `src/app/api/country/[code]/executive/cabinet/[positionId]/bond-profile/route.ts` |
 | `treasuryCashLedgerEnabled` | `true` on fresh worlds | funded treasury cash capture of issuance proceeds (`bondTurn.ts` config) |
 | Sovereign default constants | see Rules | `src/lib/sovereignDefault/constants.ts` (no feature flag; always active) |
 | Country access (players enabled / NPP governed) | per country | admin panel; gates whether a country can tip into default |
@@ -306,7 +316,7 @@ Holder balances change in character `cashOnHand`, corporate `liquidCapital`, fun
 
 ## Worked trace
 
-Country with annual deficit 2,400,000 and 600,000 of bonds maturing in the next quarter, enough recorded principal to refinance that face, no in-kind exchange, prime rate 4.0%, rating A, no central bank scrutiny, no democratic spread, turn 120 (a multiple of 12).
+Country using the classic default maturity mix, with annual deficit 2,400,000 and 600,000 of bonds maturing in the next quarter, enough recorded principal to refinance that face, no in-kind exchange, prime rate 4.0%, rating A, no central bank scrutiny, no democratic spread, turn 120 (a multiple of 12).
 
 | Step | Calculation | Result |
 | --- | --- | --- |
@@ -409,9 +419,8 @@ Typical failures: debt principal drifting away from the sum of outstanding bonds
 
 ## Known issues and history
 
-- The earlier version of this page said scheduled issuance was a single 48-turn series and that the IMF bailout carries a -2% GDP penalty. Code differs: scheduled issuance is a three-rung ladder (or one consolidated rung), and the bailout sets no GDP penalty (matching the player page).
+- The earlier version of this page said scheduled issuance was a single 48-turn series and that the IMF bailout carries a -2% GDP penalty. Code differs: scheduled issuance uses a preset-dependent maturity ladder with optional consolidation, and the bailout sets no GDP penalty (matching the player page).
 - The earlier coupon description left out the issuer credit-rating spread and the democratic spread; both are in the code.
-- The Sovereign Bonds player page states that the standard maturity is 48 turns and its worked example gives a coupon equal to the prime rate with a single 60,000,000 issue. Code differs: the quarterly issue is split over 48, 96 and 240 turn paper (unless consolidated) and the coupon includes the rating spread. The player page's flat 48-turn description and worked example are therefore incomplete.
 - The `federalBudget` collection is per country, not US only.
 
 Last checked: 2026-10-29, version 1.18.0
