@@ -45,9 +45,9 @@ const deficitAmount = Math.floor(quarterlyAmount / 1000) * 1000;
 
 If the budget is in surplus, `deficitAmount` is zero. If `issueAmount` is under one unit (1,000), nothing is issued. A country is also skipped when a non-reconcile sovereign bond already exists for that turn, or when the scheduled settlement key `sovereign-primary:scheduled:<country>:<turn>` already exists (idempotent rerun).
 
-**Rollover component**, total `totalIssued` of active sovereign bonds maturing in the upcoming quarter (`[turn, turn + 12)`), rounded to whole bond units. This refinances maturing debt so the public float stays liquid even when the country is running a surplus.
+**Rollover component.** `sovereignRolloverFromBonds` in `src/lib/bonds/sovereign.ts` sums face value for active sovereign bonds maturing in `[turn, turn + 12)`. For each such bond, it subtracts the market pool's in-kind exchange: `min(face, publicFloat * 1000) * novationShare`, with the share clamped to 0 through 1.
 
-Without rollover, a surplus country's bonds mature out of circulation and the trading market eventually empties. With it, the bond float is replenished each quarter at the current prime rate, matching real-world Treasury rollover behavior.
+With a finite recorded principal, the routine caps that adjusted maturing amount at `max(0, principal - (activeFace - adjustedMaturingFace))`. With no finite principal it uses the adjusted amount directly. It then rounds down to a whole bond unit. Eligible principal can be refinanced in a surplus quarter. A country that has already paid down its debt can have zero rollover.
 
 #### Coupon Rate
 
@@ -306,7 +306,7 @@ Holder balances change in character `cashOnHand`, corporate `liquidCapital`, fun
 
 ## Worked trace
 
-Country with annual deficit 2,400,000 and 600,000 of bonds maturing in the next quarter, prime rate 4.0%, rating A, no central bank scrutiny, no democratic spread, turn 120 (a multiple of 12).
+Country with annual deficit 2,400,000 and 600,000 of bonds maturing in the next quarter, enough recorded principal to refinance that face, no in-kind exchange, prime rate 4.0%, rating A, no central bank scrutiny, no democratic spread, turn 120 (a multiple of 12).
 
 | Step | Calculation | Result |
 | --- | --- | --- |
@@ -340,7 +340,7 @@ Auction demand at fiscal-year close, debt/GDP 1.2, inflation 8%, currency down 1
 ## Edge cases and limits
 
 
-- **Surplus.** The deficit component is 0; the rollover component still issues so the float does not empty.
+- **Surplus.** The deficit component is 0. Eligible rollover can still issue, subject to recorded debt, in-kind exchanges, and whole-unit rounding.
 - **Rounding.** Issuance is rounded down to whole 1,000 units; amounts under one unit are skipped.
 - **Price bounds.** Market price is clamped to 0.05 to 2.0; defaulted paper prices at 0.1.
 - **No central bank.** The credibility spread is 0.

@@ -116,7 +116,7 @@ Sovereign bonds are issued every `SOVEREIGN_ISSUANCE_INTERVAL_TURNS = 12` turns 
 
 `deficitAmount = floor(max(0, -(revenue.total - spending.total)) / 4 / 1000) * 1000`, `issueAmount = deficitAmount + rolloverAmount`
 
-where 1,000 is `BOND_UNIT_FACE_VALUE` and the rollover covers principal maturing in the next quarter, so a surplus country does not drain its float. The deficit is derived from revenue and spending, not read from the cached `surplus`. `applySovereignDebtAdjustment(budget, principalDelta, annualInterestDelta)` then updates the budget:
+where 1,000 is `BOND_UNIT_FACE_VALUE`. The rollover refinances eligible principal maturing in the next quarter, including in a surplus quarter. It is capped by the remaining recorded debt and excludes the share the market pool exchanges directly for new bonds. See [the rollover formula](./sovereign-bonds.md#issuance-amount). The deficit is derived from revenue and spending, not read from the cached `surplus`. `applySovereignDebtAdjustment(budget, principalDelta, annualInterestDelta)` then updates the budget:
 
 ```
 newPrincipal  = max(0, principal + principalDelta)

@@ -220,21 +220,15 @@ for each demographic group:
 
 ### Seat estimation (multi-seat races)
 
-For multi-seat races, the system (`getMultiSeatMinShare()` in `src/lib/turn/election/rules/seatEligibility.ts`) projects seat allocations using the Hamilton method (largest remainder), grouping votes by party (independents grouped individually):
+The Hamilton (largest-remainder) path uses `largestRemainderSeats` in `src/lib/elections/resolution/seatAllocation.ts`. The per-turn projection is `computeSeatEstimates` in `src/lib/elections/buildPollingData.ts`.
 
-```typescript
-1. Filter candidate/party groups meeting minimum vote share threshold (see below)
+1. Pool votes by party for eligibility. Independents and unaffiliated candidates each form their own group. Compare the group share with the chamber threshold.
+2. If nobody qualifies, admit the highest-vote candidates up to the number of seats. Otherwise, when eligible groups represent less than half the votes, admit the strongest excluded groups in descending vote order until the pool reaches half or no positive-vote group remains.
+3. For each admitted candidate, compute `exactSeats = candidateVotes / poolVotes * totalSeats`. Assign the whole seats first, then assign the remainder in descending order of fractional seats. An empty or zero-vote pool assigns no seats.
 
-2. Calculate exact seats: exactSeats = (groupVotes / poolVotes) × totalSeats
+The final resolver measures eligibility against all votes cast; the projection measures it against active-candidate votes. The two-seat House rule and other election methods have their own resolution paths.
 
-3. Give everyone floor(exactSeats)
-
-4. Distribute remaining seats by largest remainder
-```
-
-The per-turn estimate is `computeSeatEstimates` (`src/lib/elections/buildPollingData.ts`, re-exported from `resolveElection.ts`), and the allocator is `largestRemainderSeats` in `src/lib/turn/election/seatAllocation.ts`. An election carrying `allocationMethod` (frozen when the race opens) can route to other allocators (PR-STV, Sainte-Laguë, bloc list, AMS); those are country election systems and are documented on the country pages.
-
-**Minimum share thresholds** (`src/lib/turn/election/rules/seatEligibility.ts`):
+**Minimum share thresholds** (`src/lib/elections/rules/seatEligibility.ts`):
 
 - US House: `clamp(1/(seats+1), 10%, 20%)` from the state delegation size. With no seat count it stays at 20%.
 - Other House elections (for example the Nigerian House of Representatives) and any election type not listed below: a flat 20%.
@@ -376,7 +370,7 @@ All defined in `src/lib/electionEngine/constants.ts` unless noted.
 | `VOTE_REACH_FLOOR`               | 0.1   | Minimum reach, `sqrt(1/100)` (`electionFormulaFactors.ts`)                                |
 | `REG_RESISTANCE_MAX_BONUS`       | 0.3   | Registration resistance (`electionFormulaFactors.ts`)                                     |
 | `SUPPORT_MOOD_FLOOR` / `SUPPORT_MOOD_CEILING` | 0.6 / 1.4 | Support mood range (`electionFormulaFactors.ts`)                       |
-| `STANDARD_MULTI_SEAT_MIN_SHARE`  | 0.10  | Flat seat gate for listed chambers (`src/lib/turn/election/rules/seatEligibility.ts`)     |
+| `STANDARD_MULTI_SEAT_MIN_SHARE`  | 0.10  | Flat seat gate for listed chambers (`src/lib/elections/rules/seatEligibility.ts`)     |
 | US House seat gate               | 10% to 20% | `clamp(1/(seats+1), 0.1, 0.2)`, 20% for non-US House and unlisted types (`seatEligibility.ts`) |
 
 `MONETARY_LAG_TURNS` (12) is not an election-engine constant. It lives in `src/lib/budget/inflation.ts` and governs interest-rate change lag, unrelated to elections.
@@ -643,7 +637,7 @@ Related code: `src/simulation/phases/turnPhaseRegistry.ts` (orchestrates electio
 | `src/lib/electionEngine/persuasionDrivers.test.ts`, `medianVoter.test.ts`, `coattailMagnitude.test.ts`, `govCoattail.test.ts`, `presidentialCoattail.test.ts`, `midtermOppositionBoost.test.ts` | Driver modules |
 | `src/lib/electionEngine/incumbentSeatShare.test.ts`, `singleSeatIncumbency.test.ts`, `economicReferendum.test.ts` | Incumbency branches and term fatigue |
 | `src/lib/electionEngine/candidateEnrichment.test.ts` | Enrichment |
-| `src/lib/turn/election/rules/seatEligibility.test.ts` | Multi-seat minimum shares |
+| `src/lib/elections/rules/seatEligibility.test.ts` | Multi-seat minimum shares |
 | `src/lib/utils/demographicAppeal.test.ts`, `src/lib/utils/normalizeNPI.test.ts`, `src/lib/utils/infamy.test.ts` | Appeal, reach and infamy math |
 | `src/lib/turn/elections/electionHalfTick.test.ts`, `src/lib/electionEngine/rules/turnSlice.test.ts` | Half-hour tick, slice planning |
 | `src/lib/presidentialElectionEngine.test.ts` and its `leanMultiplier`, `campaignStrength`, `registration` siblings | Presidential engine |

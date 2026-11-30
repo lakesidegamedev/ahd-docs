@@ -16,12 +16,12 @@ Player guide: this page has no single player wiki page; the player-facing countr
 
 | Preset | Starting frame | Important distinction |
 | --- | --- | --- |
-| `1953-default` | Early Cold War | Broad historical roster, world transitions, and founding-phase support |
-| `1979-default` | Late Cold War | Broad economy roster and Cold War political structures |
+| `1953-default` | Early Cold War | United States, United Kingdom, Soviet Union and East Germany open at launch. Broad historical roster, world transitions, and founding-phase support. |
+| `1979-default` | Late Cold War | United States, United Kingdom, Soviet Union and East Germany open at launch. Other registered countries run as economies or with non-player politicians according to their roster tier. |
 | `1991-default` | Post-Cold-War transition | Historical legislature and demographic anchors for supported countries |
 | `2019-default` | Contemporary baseline | The default fallback when a world carries no explicit preset |
 | `2023-default` | Recent US baseline | US 118th Congress data, with non-US systems falling back to their 2019 bundles where stated by the preset |
-| `2027-default` | Five-country modern world | January 2027 projection with playable US, UK, Japan, Germany and China, using projected US congressional control and the latest completed national elections elsewhere |
+| `2027-default` | January 2027 projection | United States and Canada open at launch. The United Kingdom, Germany, Japan and China run as full simulations with non-player politicians. Other roster entries use the background tier. |
 
 Two additional reset modes provide clean-slate variants: `empty` (named "2019 Start Date - No NPPs", no seated officials, all seats vacant) and `2019-no-parties` (no NPPs and `deleteDefaultParties: true`). Both have an empty `countries` list. A preset is not merely a displayed year. It selects seat maps, election anchors, demographics, budgets, policy catalogs, currencies, and feature gates throughout bootstrap and turn processing.
 

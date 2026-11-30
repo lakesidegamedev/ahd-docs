@@ -226,7 +226,8 @@ Campaign actions raise favorability and influence; ads raise recognition and fav
 
 - **House**: Real seat distribution (e.g., CA 52, TX 38). See `HOUSE_SEATS` in `src/lib/constants/states.ts` and the preset selectors
 - **Proportional allocation**: Largest-remainder method
-- **Minimum share**: set per chamber by `getMultiSeatMinShare()` in `src/lib/turn/election/rules/seatEligibility.ts`. The US House gate scales with the state delegation, `clamp(1 / (seats + 1), 10%, 20%)`, so small delegations sit at 20% and large ones drop toward 10%. State Senate, Regional Council and most other legislatures use a flat 10% so smaller parties can win seats in larger districts. Chambers not listed there, and non-US House races (such as Nigeria's), keep 20%.
+- **Minimum share**: set per chamber by `getMultiSeatMinShare()` in `src/lib/elections/rules/seatEligibility.ts`. The US House gate scales with the state delegation, `clamp(1 / (seats + 1), 10%, 20%)`, so small delegations sit at 20% and large ones drop toward 10%. State Senate, Regional Council and most other legislatures use a flat 10% so smaller parties can win seats in larger districts. Chambers not listed there, and non-US House races (such as Nigeria's), keep 20%.
+- **Fragmented races**: In largest-remainder allocation, qualifying groups with less than half the vote are joined by the strongest excluded groups until the pool reaches half or all positive-vote groups are admitted. If nobody qualifies, the highest-vote candidates enter the fallback pool.
 - **2-seat House special case**: Winner takes both seats unless at least one opponent reaches the minimum share threshold (the House gate above, 10% for State Senate)
 - **Seats estimate**: Updated each vote turn using the Hamilton (largest remainder) method over party-pooled votes, see [Election Engine](./election-engine.md#seat-estimation-multi-seat-races)
 
@@ -455,7 +456,7 @@ State-level results for presidential, governor and senate elections can be explo
 | Presidential position blend | `partyPositionWeight` 1/3, so 75% candidate and 25% party | `presidentialElectionEngine.ts` |
 | Electoral votes | 538 total, 270 to win (modern map) | `TOTAL_ELECTORAL_VOTES`, `ELECTORAL_MAJORITY`, `src/lib/constants/states.ts` |
 | Travel action cost | EV 5 or less: 3, 10 or less: 5, 20 or less: 7, above 20: 10 | `getTravelActionCost`, `src/lib/constants/states.ts` |
-| Multi-seat minimum share | US House `clamp(1/(seats+1), 10%, 20%)`, 20% non-US House and unlisted types, 10% listed chambers | `getMultiSeatMinShare`, `src/lib/turn/election/rules/seatEligibility.ts` |
+| Multi-seat minimum share | US House `clamp(1/(seats+1), 10%, 20%)`, 20% non-US House and unlisted types, 10% listed chambers | `getMultiSeatMinShare`, `src/lib/elections/rules/seatEligibility.ts` |
 | Net favorability swing per target per turn | 12 | `MAX_NET_FAVORABILITY_SWING_PER_TURN`, `src/lib/influence/simpleInfluence.ts` |
 | Attack cost | 2 infamy, -1 target favorability | `src/lib/influence/simpleInfluence.ts` |
 | Campaign / advertise base fund cost | 20,000 / 100,000 (before tier and GDP scaling) | `CAMPAIGN_BASE_FUND_COST`, `ADVERTISE_BASE_FUND_COST`, `src/lib/actions/rules.ts` |
@@ -696,7 +697,7 @@ Related documentation: [Core Systems](./core-systems.md) (turn structure, term c
 | `src/lib/elections/canonicalCycle.test.ts` | Canonical schedule |
 | `src/lib/seats/seatId.test.ts` | Seat identifiers |
 | `src/lib/elections/eraElectoralMajority.test.ts` | Era-aware electoral and contingent majorities |
-| `src/lib/turn/election/rules/seatEligibility.test.ts` | Multi-seat minimum shares |
+| `src/lib/elections/rules/seatEligibility.test.ts` | Multi-seat minimum shares |
 
 Engine-level coverage is listed in [Election Engine](./election-engine.md#tests). Known gaps: there is no test for the withdraw route (`src/app/api/elections/[id]/withdraw/`), none pins the `DEFAULT_DURATIONS` table, and the sub-phase order has no test.
 

@@ -2,7 +2,7 @@
 
 ## Summary
 
-Under the live market mode (`marketSystemMode: "plants"`, the top tier of `src/lib/market/modes.ts`), a corporation's sector no longer earns from a self-compounding revenue number. It owns physical capacity (`capitalStock`, measured in output units per day), buys more of it through a priced build queue, staffs it with workers, and earns only what those plants actually produce and sell into a clearing market. This document describes that system as it runs today, from the player-visible loop down to the constants and formulas in `src/lib/constants/capacityEconomy.ts`, `src/lib/market/capital.ts`, and `src/lib/turn/corporation/sectorTurn.ts`. It supersedes the older market-mode sections of `design/corporations.md` and `design/economic-systems.md` where they describe growth-slider revenue as current behavior.
+Under the physical-capacity market mode (`marketSystemMode: "plants"`, the top tier of `src/lib/market/modes.ts`), a corporation's sector no longer earns from a self-compounding revenue number. It owns physical capacity (`capitalStock`, measured in output units per day), buys more of it through a priced build queue, staffs it with workers, and earns only what those plants actually produce and sell into a clearing market. This document describes that system as it runs today, from the player-visible loop down to the constants and formulas in `src/lib/constants/capacityEconomy.ts`, `src/lib/market/capital.ts`, and `src/lib/turn/corporation/sectorTurn.ts`. It supersedes the older market-mode sections of `design/corporations.md` and `design/economic-systems.md` where they describe growth-slider revenue as current behavior.
 
 Player guide: [Running a Corporation under the Plants System](https://www.ahousedividedgame.com/wiki/plants-corp-guide) and [Market System: A Player's Guide](https://www.ahousedividedgame.com/wiki/market-system-guide)
 
@@ -59,7 +59,7 @@ The base-price tables are 2019-calibrated. Each world carries an era unit scale,
 
 ### The sector turn
 
-`processSector` in `src/lib/turn/corporation/sectorTurn.ts` runs each sector once per turn inside the `corporationTurn` phase:
+The following sequence describes the legacy clearing path within physical-capacity mode. `processSector` in `src/lib/turn/corporation/sectorTurn.ts` runs each sector once per turn inside `corporationTurn`:
 
 1. **Deliver builds, advance capacity.** Orders with `onlineTurn <= currentTurn` convert into stock (smooth orders deliver a slice per turn); their cash moves from construction-in-progress into `capacityBookAnchor`, the depreciated paid basis. Capacity then advances by `advanceCapitalStock`: `stock × (1 + growth − CAPITAL_DEPRECIATION_PER_TURN)`, with growth pinned at 0 under plants (the slider no longer builds capacity). Queue writes are `$pull`/`$inc` deltas, never whole-array `$set`, so an order placed mid-turn survives.
 2. **Produce.** `producedUnits = capacity × productionFactor`, where the production factor multiplies the disaster physical leg, the production-policy slider, nationalization transition shock, the extraction geological hard ceiling (`plantsExtractionHardMin`, the deposit is a second hard min on units with no 0.5 floor), input throughput (Leontief on lagged global balances), tech output multipliers, and the strike throttle (`STRIKE_REVENUE_THROTTLE` = 0.25 in `src/lib/labour/strikes.ts`). A mothballed sector produces 0.
@@ -70,7 +70,7 @@ The base-price tables are 2019-calibrated. Each world carries an era unit scale,
 
 ### Staffing and the labour market
 
-Headcount is `calculateWorkers(revenue, workforceSkill)`: `revenue / 2,000` at neutral skill 50, with a skill multiplier down to 0.70× at skill 100. When the labour system is on (`labourSystemMode >= "wages"`), a labour cost is carved out of maintenance as workers × wage-per-worker, scaled by the CEO wage slider, the minimum-wage Kaitz floor, tech automation, and the union premium; the split is profit-invariant at baseline. Unionization trends toward a condition-driven target each turn (wages vs cost of living, unemployment, union law, owned-union membership pressure), and strikes trigger with hysteresis and cooldowns (`src/lib/labour/strikes.ts`: `STRIKE_DURATION_TURNS` = 4, `STRIKE_COOLDOWN_TURNS` = 12), throttling revenue and hitting margin (`STRIKE_MARGIN_PENALTY_PP` = −8) while active. Per-state wage and automation indices are accumulated during the sector pass and feed the state labour metrics.
+Headcount is `calculateWorkers(revenue, workforceSkill)`: `revenue / 2,000` at neutral skill 50, with a skill multiplier down to 0.70× at skill 100. With wages enabled, the model uses workers × wage-per-worker, scaled by the CEO wage slider, the minimum-wage Kaitz floor, tech automation, and the union premium. Legacy costing carves baseline wages out of maintenance. Explicit plant costing charges labour directly alongside inputs and overhead. See `computeSectorLaborCost` in `src/lib/labour/laborCost.ts` and the [Labour System](./labour.md). Unionization trends toward a condition-driven target each turn (wages vs cost of living, unemployment, union law, owned-union membership pressure), and strikes trigger with hysteresis and cooldowns (`src/lib/labour/strikes.ts`: `STRIKE_DURATION_TURNS` = 4, `STRIKE_COOLDOWN_TURNS` = 12), throttling revenue and hitting margin (`STRIKE_MARGIN_PENALTY_PP` = −8) while active. Per-state wage and automation indices are accumulated during the sector pass and feed the state labour metrics.
 
 ### Market share and dominance
 
@@ -117,7 +117,7 @@ The mode is read live from `gameConfig` (`_id: "default"`) by `src/lib/market/fe
 
 ## Timing
 
-The sector pass runs inside the `corporationTurn` phase of `src/simulation/phases/turnPhaseRegistry.ts`, concurrently with `actionRefresh` and `fundGeneration`, and before NPP corporate aggression, which reads the turn's settled finances and market share. Inside the phase `src/lib/turn/corporation/clearingPrePass.ts` computes the clearing factors for every sector first (from lagged demand and the previous turn's output), then `processSector` in `sectorTurn.ts` runs the six steps above per sector. Build orders are placed outside the turn by the `build-capacity` command and only deliver inside step 1. Because demand and input balances are lagged one turn, a plant that restarts or lands its first capacity runs at `RESTART_RUN_SHARE` = 0.25 that turn (`src/lib/constants/capacityEconomy.ts`), since there is no last-turn output on the market to sell.
+The sector pass runs inside the `corporationTurn` phase of `src/simulation/phases/turnPhaseRegistry.ts`, concurrently with `actionRefresh` and `fundGeneration`, and before NPP corporate aggression, which reads the turn's settled finances and market share. On the legacy clearing path, `src/lib/turn/corporation/clearingPrePass.ts` computes the clearing factors for every sector first (from lagged demand and the previous turn's output), then `processSector` in `sectorTurn.ts` runs the six steps above per sector. Build orders are placed outside the turn by the `build-capacity` command and only deliver inside step 1. Because demand and input balances are lagged one turn, a plant that restarts or lands its first capacity runs at `RESTART_RUN_SHARE` = 0.25 that turn (`src/lib/constants/capacityEconomy.ts`), since there is no last-turn output on the market to sell.
 
 ```
 command (any time): build-capacity -> cash charged -> buildQueue push
@@ -130,6 +130,12 @@ turn, corporationTurn phase:
 after: NPP corporate aggression reads settled finances and share
 ```
 
+### Funded producer path
+
+When the world selects the funded producer path, `src/lib/turn/corporation/index.ts` claims that path for the world and turn, then calls `runFundedProducerTurn` before the sector pass consumes the resulting receipts. The funded pass prepares physical production and settles purchases with named cash accounts. Household orders draw on regional household wallets, including available opening cash, wages, and transfers. Banking deposits and withdrawals change spendable cash. See `src/lib/turn/corporation/consumerEconomyDemand.ts` and `src/lib/market/producerMarket/householdRules.ts`.
+
+Stores serve part of the retail basket by buying from producers and reselling to households. The configured markup is clamped between 10% and 40%, with a 40% default for missing or invalid values (`clampStoreMarkup` in `src/lib/stores/rules/storeRules.ts`). See [Household Demand & Price Level](https://www.ahousedividedgame.com/wiki/household-economy) for the player-facing distinction. If funded settlement fails, the corporation phase stops the turn so later turns cannot advance plants on incomplete settlement.
+
 ## Worked trace
 
 An energy corporation in a modern world (year 2020) on the legacy price basis (not the 1991 preset), neutral CEO (acumen 50), prime rate 0, no tech, no dominance, a host state with cost of living 100, orders 1,000 units as an expansion. Values below were computed with the live `computeBuildCost`.
@@ -140,7 +146,7 @@ An energy corporation in a modern world (year 2020) on the legacy price basis (n
 4. Order total = `1,000 × 1,384.62 × 0.8` = ₳1,107,692.31, charged now (about ₳1,104,000 if RPU is rounded to 92).
 5. Online: base 96 turns, 96 is 72 or more so halved to 48 turns (`CAPACITY_BUILD_TURNS("energy")` returns 48).
 6. On landing, 1,000 units enter `capitalStock`, and the paid cost moves from construction-in-progress to `capacityBookAnchor`. The first turn's advance gives `1,000 × (1 + 0 − 0.0005)` = 999.5 units.
-7. Stored nameplate `revenue` = `999.5 × 92.3077` = ₳92,261.54 per day. At full production factor 1.0 and a clearing leg of 1.0, hourly derived revenue is `999.5 × 92.3077 / 24` = ₳3,844.23 per turn before the governor and costs.
+7. Stored nameplate `revenue` = `999.5 × 92.3077` = ₳92,261.54 per day. On legacy clearing at full production factor 1.0 and a clearing leg of 1.0, hourly derived revenue is `999.5 × 92.3077 / 24` = ₳3,844.23 per turn before the governor and costs.
 8. If the same corp held 60% local share with four or more rivals: ramp `t = (60 − 50) / 50` = 0.2, squared 0.04, so the toll is `1 + (3.0 − 1) × 0.04` = 1.08 (density factor 1.0), and the order costs 8% more: ₳1,196,307.69.
 
 ## Edge cases and limits
