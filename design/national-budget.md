@@ -61,7 +61,7 @@ The budget's population-based taxable-income estimate is separate from withholdi
 
 Qualifying recurring income such as salary, dividends, coupons and savings interest can withhold when credited. The settlement phase also handles taxable receipts that were not already taxed at source and can collect unpaid balances. Corporate pass-through distributions already taxed at source are excluded from a second assessment to the extent already taxed. Share sales freeze the seller's recorded tier and applicable rates in the receipt. See [Player share-sale withholding](./corporations.md#player-share-sale-withholding).
 
-Implementation: `src/lib/budget/playerIncomeTax.ts`, `src/lib/budget/incomePayout.ts`, `src/lib/budget/rules/incomeTaxTiers.ts` and `src/lib/budget/stockSaleWithholding.ts`.
+See `src/lib/budget/playerIncomeTax.ts`, `src/lib/budget/incomePayout.ts`, `src/lib/budget/rules/incomeTaxTiers.ts` and `src/lib/budget/stockSaleWithholding.ts` for the implementation.
 
 ### Spending
 
