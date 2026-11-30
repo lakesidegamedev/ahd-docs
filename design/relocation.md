@@ -154,7 +154,7 @@ flowchart TD
   E --> F[Next turn: election spawner refills vacated seat]
 ```
 
-In the combined flow the corporation update (cash debit, or bond issue in a database transaction) runs before `performRelocation`. The two are separate writes, not one transaction.
+The combined flow runs payment, the headquarters update and character relocation in one atomic economic command. The character relocation joins that session. The standalone character flow also runs its writes in a session. A corporate currency change first cancels open equity orders and listings and returns escrow. Issued bonds keep their contractual currency.
 
 ## Worked trace
 
@@ -197,12 +197,11 @@ For a corporate move with the character: a corporation with 2,000,000 shares at 
 | A relocated character is never CEO of a corporation whose HQ they do not live in | Step 3 plus `findActiveResidentCeoCorporation`; the combined route test covers a stale CEO |
 | A cooldown is always 72 turns for player moves | `getRelocationCooldownStatus`; tested in `relocationCooldown.test.ts` |
 | A failed party guard changes nothing | The guard throws before `performRelocation`; tested in `src/app/api/character/relocate/partyFrontier.test.ts` |
-| All steps of `performRelocation` commit together | Not enforced: they are separate writes without a transaction |
+| Relocation writes commit together | `withSessionDb` wraps `performRelocation`; the combined route wraps the full economic command in `withAtomicEconomicCommand` |
 
 ## Failure and recovery
 
-- **A step in `performRelocation` fails midway.** Earlier steps are already written (for example the seat is vacated but the home state is unchanged). The player can retry, because the route has not set the cooldown yet, and each step reads the character fresh. Persistent inconsistencies are repaired by an admin re-running the move through the admin override, which runs the same pipeline.
-- **Corporation paid but the character step fails** (combined flow). The corporation has already moved and been charged. The player retries the character move; if the CEO no longer lives at the new HQ, an admin repairs the CEO link.
+- **A relocation fails.** The session rolls back the relocation writes. In the combined flow a rejected economic response also rolls back the headquarters and payment writes. Check the returned error and resolve the indicated guard before retrying.
 - **Bond issuance cannot be published.** A frozen bond quote is kept on the corporation and the player must retry the same move and payment method; other targets are refused with `409` until it completes.
 - **Cooldown stuck or wrongly applied.** An admin can clear `lastRelocatedAt` and `lastRelocatedTurn` for a user through the admin movement reset.
 - **Leftover roles after a country change.** Repaired by re-running the cross-country cleanup through the admin country override.
@@ -246,7 +245,6 @@ Gaps: no direct test of the player route's cooldown `429`, the unplayable-territ
 
 ## Known issues and history
 
-- `performRelocation` is not transactional. A failure partway leaves a partly applied move.
 - The wiki states that Central Bank chair and national offices resign on a country change; this matches the code. The wiki's "leaving a party" text matches the code.
 - Ticket references recorded in code comments: country-scoped offices survive a same-country move (ticket 1057), caucus `factionId` clearing (bug 0552), relocation labels in days (ticket 1117), command-economy block on corporate moves (ticket 1378), and a rule that previews must not vacate a CEO on page load (bug 0813). No dates are recorded.
 - The earlier version of this page described the combined dialog for imperial CEOs as a two-button dialog; the code shows the same chooser with a free-move note.
