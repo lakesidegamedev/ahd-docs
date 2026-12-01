@@ -55,8 +55,8 @@ Then the path depends on the corporation's state:
 | Bond reliance penalty floor at 100% reliance | 0.5x, ramping linearly from 1.0x at the threshold | `src/lib/constants/corporations.ts` (`BOND_INCOME_MAX_RELIANCE_PENALTY`) |
 | Insider concentration threshold | CEO holds more than 65% | `src/lib/corporations/sharePriceFormula.ts` (`INSIDER_CONCENTRATION_THRESHOLD`) |
 | Insider concentration max penalty | -30% at 100% ownership, quadratic ramp | `src/lib/corporations/sharePriceFormula.ts` (`INSIDER_CONCENTRATION_MAX_PENALTY`) |
-| Index inclusion threshold | 10% held by index funds | `src/lib/corporations/indexOwnership.ts` (`INDEX_INCLUSION_THRESHOLD`) |
-| Index inclusion max premium | +8%, linear ramp, flat from 35% held | `src/lib/corporations/indexOwnership.ts` (`INDEX_INCLUSION_MAX_PREMIUM`, `INDEX_INCLUSION_PREMIUM_SATURATION`) |
+| Index ownership premium threshold | 10% of shares held by index funds | `src/lib/corporations/indexOwnership.ts` (`INDEX_INCLUSION_THRESHOLD`) |
+| Index ownership maximum premium | +8%, linear ramp, flat from 35% held | `src/lib/corporations/indexOwnership.ts` (`INDEX_INCLUSION_MAX_PREMIUM`, `INDEX_INCLUSION_PREMIUM_SATURATION`) |
 | Subsidiary sprawl discount | free up to 3, linear to -50% at 9 or more | `src/lib/corporations/sharePriceFormula.ts` (`SUBSIDIARY_SPRAWL_*`) |
 | Per-turn rate limiter | plus or minus 35% of previous price | `src/lib/constants/corporations.ts` (`SHARE_PRICE_MAX_TURN_MOVE`) |
 | Rate limiter off at or below | previous price 1.00 | `src/lib/constants/corporations.ts` (`SHARE_PRICE_RATE_LIMIT_MIN_PREV`) |
@@ -68,6 +68,14 @@ Then the path depends on the corporation's state:
 | Cost of capital | smoothed prime rate + sector risk premium (financial 0.06, media 0.05, manufacturing 0.04, chemical industries 0.05, healthcare 0.05, retail 0.04, manufacturing vehicles 0.05, technology 0.06, energy 0.06, agriculture 0.03, real estate 0.04, construction 0.04, defense 0.04, telecommunications 0.04, media entertainment 0.06, logistics 0.04, extraction 0.06, default 0.05) | `src/lib/constants/corporations.ts` (`SECTOR_RISK_PREMIUM`), `costOfCapital` assembled in `src/lib/turn/corporation/recomputeSharePrices.ts` |
 | Financial risk premium easing | 0.06 ramps to 0.04 over 192 turns starting at turn 1253 | `src/lib/constants/corporations.ts` (`STOCK_BOOST_NPV_START_TURN`, `STOCK_BOOST_NPV_RAMP_TURNS`, `STOCK_BOOST_FINANCIAL_RISK_PREMIUM`), `sectorRiskPremiumAtTurn` in `src/lib/corporations/rules/marketBoost.ts` |
 | Minimum float for order flow | 5% of total shares; below it the multiplier is 1.0 and execution uses the fundamental | `src/lib/corporations/marketExecution.ts` (`MIN_ORDER_FLOW_FLOAT_FRACTION`) |
+
+### Index fund listing standards
+
+An equity index screens new constituents at **10% public float** and corporations already held or targeted by the fund at **7.5%**. Missing float data passes that individual check. The size floor is 5% of the median positive market cap across the full eligible pool. Negative liquid capital greater in magnitude than 1% of the company's market cap fails the solvency screen. Any negative liquid capital fails when there is no positive market cap. [Listing thresholds](https://github.com/lakesidegamedev/AHDGame/blob/41852efe35/src/lib/indexFunds/listingStandards.ts)
+
+New applicants must pass immediately. An incumbent stays through two consecutive failed checks and becomes ineligible on the third. Passing clears the failure streak. An active committee waiver can clear float or size failures. The automated national committee evaluates petitions against the broad national candidate pool using the 10% entry threshold. [Constituent screening](https://github.com/lakesidegamedev/AHDGame/blob/41852efe35/src/lib/indexFunds/constituents.ts) · [Petition decision](https://github.com/lakesidegamedev/AHDGame/blob/41852efe35/src/lib/indexFunds/petitions/service.ts)
+
+For example, a company at 8% public float can stay in a fund that already holds or targets it if it passes size and solvency. Another fund evaluating it for the first time applies the 10% entry bar. The share-price premium uses the fraction of total shares held by index funds, which is tracked separately from public float. [Player guide](https://www.ahousedividedgame.com/wiki/index-funds)
 
 ### Share structure limits
 

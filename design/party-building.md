@@ -170,6 +170,14 @@ The build response returns `psCost`, `newPS`, `newPressure`, `cashPrice`, `cashC
 
 No era or scenario preset overrides the Org constants. Eras change the cash price only through the country economy file (currency scale). Org is not available in a US region outside the 50 states and DC.
 
+## Registration catch-up
+
+At game revision `41852efe356c2907224522694db1e26719134369`, passive registration drift includes a regional catch-up bonus. A party qualifies when it has positive regional Org, registration below both Org and 5%, and local presence. Presence means a resident player, a non-retired NPP or an officeholder of the party in that region. The processor reads the live roster and requires an existing regional registration pool. The rule applies across countries and party tiers.
+
+The extra drift per turn is `min(0.01 * (1 - registration / 5), remaining Org target, remaining 5% band)`, measured in percentage points. The remaining amounts are calculated after ordinary drift. A party at 2.5% registration and 10% Org can gain an extra 0.005 percentage points before source limits and decay. Independent and unregistered voters supply drift first, followed by eligible over-registered parties. Insufficient sources reduce the gain, and ordinary decay can reduce the net result. This passive rule is separate from the funded registration drive.
+
+The constants are in `src/lib/turn/partyOrg/pacingConstants.ts`. Eligibility, source allocation and decay are in `src/lib/turn/partyOrg/regDriftDecay.ts`, and live roster matching is in `src/lib/parties/rules/registrationPresence.ts`. Boundary and presence cases are covered by `regCatchUp.test.ts` and `regCatchUpPresence.test.ts`.
+
 ## Timing
 
 `partyOrgTurn` applies decay and settles org shares each turn. Build Org clicks happen at request time through the build-org route (`src/app/api/country/[code]/region/[id]/party/[partyId]/build-org/route.ts`), so shares update immediately. Leadership elections resolve in `statePartyElections`, `nationalPartyElections` and `nationalCommitteeElections`. Order, from `src/simulation/phases/turnPhaseNames.ts`:
