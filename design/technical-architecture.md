@@ -2,7 +2,7 @@
 
 ## Summary
 
-A House Divided is one Next.js application that serves the UI, every API route and the hourly turn processor from a single process, backed by MongoDB. There is no separate backend or external scheduler: the turn clock is `node-cron` started inside the web process at boot. This page records the stack, how a turn is scheduled and locked, the phase ordering that is load-bearing, the core collections, and how the pieces fail and recover.
+The Next.js web process serves the UI and API routes. A dedicated worker runs the turn scheduler and shares MongoDB with the web process. Production runs web and worker services under Docker Compose. Both used revision `41852efe35` with `CRON_OWNER=worker` when verified on December 1, 2026.
 
 Player guide: none; this is an engineering page. Player-facing turn timing is described in the [Wiki](https://www.ahousedividedgame.com/wiki).
 
@@ -22,7 +22,7 @@ Versions come from `package.json`.
 | Auth         | Custom JWT via `jose`                         | ^6.2.9     |
 | Scheduler    | `node-cron`                                   | ^4.6.0     |
 | Testing      | Vitest (unit/integration) + Playwright (E2E)  | ^5.0.1 / ^1.64.0 |
-| Deployment   | Railway (Nixpacks build, `next start`)        | `railway.toml` |
+| Production deployment | Docker Compose web and turn worker services | Verified running services |
 | File Storage | Cloudflare R2 (prod) / local filesystem (dev) | n/a        |
 
 ### Request flow
@@ -33,10 +33,10 @@ Versions come from `package.json`.
 
 ### Turn processor
 
-- `processTurn()` in `src/lib/turnSystem.ts` is the single entry point. It is fired in-process by `node-cron` (`src/lib/cron.ts`), scheduled from `instrumentation.ts` at server boot, not by an external cron service.
+- `processTurn()` in `src/lib/turnSystem.ts` is the turn entry point. In production, `scripts/turn-worker.ts` starts the `node-cron` schedules. With `CRON_OWNER=worker`, the web startup skips those schedules and the web process refuses inline turn execution. Hosted web startup can own cron when the setting is unset. [Startup rule](https://github.com/lakesidegamedev/AHDGame/blob/41852efe35/src/lib/startupMode.ts) · [Worker entry point](https://github.com/lakesidegamedev/AHDGame/blob/41852efe35/scripts/turn-worker.ts)
 - Schedule helpers are in `src/lib/cron/turnCronMinute.ts`. The primary schedule is `turnCronSchedule(minute, fastMode)`: `0 * * * *` (hourly) by default, `30 * * * *` when the `TURN_CRON_MINUTE` environment variable is `30`, and `0,30 * * * *` when `GameState.fastMode` is on. Any other `TURN_CRON_MINUTE` value logs a warning and falls back to 0.
 - `backupTurnSchedule(minute)` is `(minute + 30) % 60` past the hour. The backup only fires when the primary missed its slot (`shouldFireBackupTurn` in `src/lib/cron/backupFireGuard.ts`): in normal mode it fires only if no turn completed inside the current turn hour (`turnHourBucket`); in fast mode it always fires, because `:00` and `:30` are both real turns.
-- `GET /api/cron/turn` (`maxDuration = 800` seconds, `src/app/api/cron/turn/route.ts`) is an HTTP-triggerable fallback guarded by `requireCron()` (`src/lib/api/requireCron.ts`, `Authorization: Bearer ${CRON_SECRET}`).
+- The authenticated `GET /api/cron/turn` fallback returns a skipped response when the worker owns turns. Admin Process and Batch actions submit requests through `turnWorkerControl`. They report the worker offline when its heartbeat is stale. [Cron route](https://github.com/lakesidegamedev/AHDGame/blob/41852efe35/src/app/api/cron/turn/route.ts) · [Worker handoff](https://github.com/lakesidegamedev/AHDGame/blob/41852efe35/src/lib/turn/turnWorkerHandoff.ts)
 - The phase list lives in a registry (`src/simulation/phases/turnPhaseRegistry.ts`, names in `src/simulation/phases/turnPhaseNames.ts`), not inlined in `turnSystem.ts`. `BASE_TURN_PHASE_NAMES` has **151 phases**, plus per-country election phases from `COUNTRY_ELECTION_PHASES` (`src/lib/turn/countryPhases.ts`) and per-country bill phases from `COUNTRY_BILL_PHASES`. Each phase runs through the shared turn-phase runtime (`src/simulation/engine/turnPhaseRuntime.ts`); failures are logged (Sentry) and do not halt subsequent phases.
 - **Election-resolution ordering is critical:** primaries must resolve before vote accumulation; votes must accumulate before timers advance; timers must advance before elections resolve.
 - Server-enforced `lastTurnProcessed` prevents clock drift. `getGameTime()` (`src/lib/time/gameTime.ts`) uses it as `effectiveNow`, not `new Date()`, so election phase display stays correct after batch turns.
@@ -87,7 +87,7 @@ The table groups phases by concern. It is illustrative, not exhaustive (the regi
 
 | Route                                                | Method              | Purpose                                                                                     |
 | ---------------------------------------------------- | ------------------- | ------------------------------------------------------------------------------------------- |
-| `/api/cron/turn`                                     | GET                 | Turn processor HTTP fallback (primary is in-process `node-cron`)                            |
+| `/api/cron/turn`                                     | GET                 | Authenticated fallback for web-owned scheduling. Returns a skipped response in worker mode.                            |
 | `/api/cron/fog-update`                               | GET                 | Campaign fog-of-war visibility update                                                       |
 | `/api/auth/me`                                       | GET                 | Current user and character                                                                  |
 | `/api/elections`                                     | GET                 | All elections (filter by type/state/status)                                                 |
@@ -206,6 +206,7 @@ The list is not exhaustive; economy, central bank, corporation and trade collect
 
 | Setting | Default | Where set |
 | --- | --- | --- |
+| `CRON_OWNER` | Unset allows hosted web cron. Production sets `worker` for both services. | `src/lib/startupMode.ts` |
 | `TURN_CRON_MINUTE` | `0` (only `0` or `30` accepted; other values fall back to 0 with a warning) | environment, read by `resolveTurnCronMinute` in `src/lib/cron/turnCronMinute.ts` |
 | `GameState.fastMode` | off; when on, the turn schedule is `0,30 * * * *` | `gameState` document, read in `src/lib/cron.ts` |
 | `TURN_PHASE_TIMEOUT_MS` | 4 minutes (`DEFAULT_PHASE_TIMEOUT_MS`); clamped to 1 to 30 minutes | environment, `resolvePhaseTimeoutMs` in `src/lib/turn/processingLock.ts` |
@@ -277,14 +278,14 @@ Normal mode, `TURN_CRON_MINUTE` unset (0), one world.
 - **Stale or stuck lock:** a turn that stops heart-beating leaves the lock held. After the 20-minute stale window the 5-minute sweep repossesses turn locks only and does not start a turn itself; the next scheduled cron then runs.
 - **Crash or memory trip mid-turn:** the process exits cleanly, releasing the lock where it can (the in-flight lock release in `src/lib/turnSystem.ts`). Crash recovery resumes from the last durable phase result (`src/simulation/engine/turnPhaseDurability.test.ts`, `turnPhaseResumeResults.test.ts`); work that crash recovery skips is repaired by the next scheduled reconciliation.
 - **Slow phase:** the per-phase timeout reports failure and the turn proceeds; results later phases depended on are dropped for that turn and recomputed on the next.
-- **Scheduler silent while the process is alive:** monitored by a cron monitor that raises an alert on missed check-ins; the HTTP fallback route can be fired by an authorized caller.
+- A cron monitor alerts on missed check-ins. In worker mode, use the worker heartbeat and logs to diagnose a stopped scheduler. The authenticated HTTP fallback applies in web-owned mode.
 - **Data drift in a collection:** repaired by a targeted data heal or a re-run of the owning phase; the individual system pages list their heals.
 
 ## Connections
 
 **Driven by:**
 
-- The hosting platform start command and environment (`railway.toml`, `instrumentation.ts`).
+- The hosting environment and `CRON_OWNER` determine how startup delegates the schedule.
 - `gameState` flags (`isActive`, `fastMode`, `forexEnabled`).
 
 **Affects:**
