@@ -117,6 +117,12 @@ All in `src/lib/turn/centralBankChairSelection.ts` unless noted.
 
 **Government control and command economies.** Selection checks neither: a government-controlled bank or a Gosbank still gets a chair the same way, but the governance machine keeps rate-setting with the government, or blocks it in a command economy. A euro member's own independence law is a no-op for rate-setting.
 
+### Macro scrutiny
+
+`computeScrutinyDelta` in `src/lib/centralBank/scrutinyRules.ts` subtracts a 0.5-point band from the absolute gap between reported inflation and the bank's target. A positive remainder counts in full. A negative remainder supplies half as much relief. The contribution from growth is `(2 - gdpGrowth) * 0.5`. Net relief is multiplied by `max(0.1, 1 - scrutiny / 150)`. The turn applies natural decay, a gain cap of eight to the macro contribution, and any separate policy-stance relief. An inflation miss below target carries the same scrutiny contribution as an equal miss above target.
+
+The previous score decays by 5% each turn. A bank with 20 scrutiny, 4% inflation against a 2% target, and 1% growth gains 1.5 points from inflation and 0.5 from growth. Its new score is 21 before any policy-stance relief. Shared authorities hold the score and recovery streak while common policy inputs are missing. [Scrutiny rules](https://github.com/lakesidegamedev/AHDGame/blob/41852efe35/src/lib/centralBank/scrutinyRules.ts) · [Turn processing](https://github.com/lakesidegamedev/AHDGame/blob/41852efe35/src/lib/turn/centralBankChairTurn.ts)
+
 ### The rate corridor readout
 
 `src/lib/centralBank/rateCorridor.ts` answers one question at a glance: is the bank ahead of inflation? `corridorVerdict(primeRate, inflation)` takes the delta, and with `NEUTRAL_BAND = 0.5` calls it restrictive above +0.5 points, accommodative below -0.5 and neutral in between. `inflationTrendLabel` reads the last `TREND_WINDOW = 12` observations and reports cooling, rising or steady on a `TREND_THRESHOLD = 0.15` point move. Both are computed, never editorial.
