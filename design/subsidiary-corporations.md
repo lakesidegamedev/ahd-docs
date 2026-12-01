@@ -58,6 +58,14 @@ Unsold shares still sitting in the parent's own open sell orders or listings cou
 - **One-person rule**: a subsidiary's CEO must be a different human than the parent's owner, the parent's sitting CEO, or the CEO of any sibling subsidiary of the same parent (`humanBlockedFromSubsidiaryCeo()`). This keys on the human behind the seat, not `corp.userId`, a caretaker-run parent resolves to `caretakerCeo.underlyingUserId` (`resolveParentCeoUserId()`). NPP-run siblings with no caretaker are skipped entirely (no human operates them, nothing to block).
 
 
+### Parent branding controls
+
+At deployed game revision `41852efe356c2907224522694db1e26719134369`, the current CEO of a controlling parent can use the parent management panel on a formalized subsidiary's corporation page to rename it, upload a logo or banner, and remove the banner. The subsidiary must be NPP-run or have a vacant CEO seat. A sitting player CEO retains branding control. Authority requires a non-vacant parent CEO and more than 50% voting control, including unsold reserved holdings. It is derived from the current relationship on each authorization check.
+
+The normal rename rules apply. The name must be unique ignoring case and contain 2 to 60 characters. A rename costs the subsidiary the local equivalent of 500,000 anchor currency, reduces its Marketing Strength by 25% rounded to an integer, and has a 48-turn cooldown. Logo and banner uploads accept JPEG, PNG, WebP or GIF. Their respective size limits are 2 MB and 4 MB.
+
+`src/lib/corporations/subsidiaries/authorization.ts` defines the parent and AI-run checks. `src/components/corporation/ParentDirectionNote.tsx` renders the controls. Rename and banner writes use `src/lib/corporations/subsidiaries/parentBrandingWrite.ts` to recheck authority in the write transaction. A change to the parent CEO, control, formalization or subsidiary CEO can reject an in-flight write. Existing branding remains on the subsidiary when authority changes. The logo upload route performs its own initial authorization.
+
 ### Formalizing a Subsidiary
 
 `POST /api/corporations/[id]/subsidiary/formalize`, target is `[id]`, `parentCorporationId` in the body.
