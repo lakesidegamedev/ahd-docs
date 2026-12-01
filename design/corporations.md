@@ -15,6 +15,16 @@ Scope notes:
 
 ## Rules
 
+### Autopilot assistant and CEO approvals
+
+A player CEO can enable autopilot from the corporation Overview and retains the CEO seat and manual controls. Eligible corporations receive a named assistant when autopilot is enabled. An already-enabled corporation without an assistant receives one during the turn. `src/lib/turn/corporation/autopilotAssistantRecord.ts` samples relative operating margin by industry on the CEO record cadence. The card displays the largest recorded industry tenure, so that figure can differ from elapsed autopilot time.
+
+The operator policy covers founding, growth, divestiture, retooling, borrowing, budgets, dividends and research. Autopilot defaults allow founding, growth, budgets and dividends. Divestiture and research default to advisory, while retooling and borrowing default to never. The CEO can choose a preset or override individual actions. The operator policy route also accepts an authorized controlling parent CEO for a managed subsidiary. State-owned corporations have no operator policy. The rules live in `src/lib/corporations/rules/operatorPolicy.ts` and the route in `src/app/api/corporations/[id]/operator-policy/route.ts`.
+
+For founding and dividends, **Ask first** runs a dry decision and can create one pending proposal of each kind. It does not execute the proposed move. Research and divestiture use **Tell me** advisories, which direct the CEO to the relevant controls. An unsupported ask permission resolves to never. Urgent advisories can produce inbox messages. Research advisories appear on the corporation page. See `src/lib/turn/npp/autopilotProposals.ts`, `src/lib/turn/nppCorporationBehavior.ts` and `src/lib/corporations/autopilot.ts`.
+
+The Autopilot card lets the CEO reject either proposal or approve it. A founding approval first requests a current quote with cost, starter units and build time. Approval pins those terms and rechecks entry eligibility and affordability. Changed terms require a fresh review. Dividend approval rechecks the proposal, current rate, last change, cooldown and applicable bailout and privatization restrictions. Approval consumes the proposal with the action in a turn-fenced transaction. Changes to the CEO, session or policy can invalidate a proposal, and a policy edit clears pending proposals. The player can reject a stale proposal and wait for another. See `src/components/corporation/AutopilotCard.tsx`, `src/lib/corporations/commands/sectorOperations/expandSector.ts`, `src/lib/corporations/commands/approveAutopilotDividend.ts` and `src/lib/corporations/autopilotProposal.ts`.
+
 ### Founding a Corporation
 
 - **Cost and starter plant:** In plants worlds, founding charges an era-scaled entry fee plus a discounted starter build. The build is queued at zero capital stock and comes online after its shortened greenfield construction time.
