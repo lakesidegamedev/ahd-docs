@@ -32,6 +32,7 @@ Player guide: [Achievements](https://www.ahousedividedgame.com/wiki/achievements
 | Influence | 5 combined `supportPlayer`, `attackPlayer`, `barnstorm` actions; 1 `barnstorm` | `src/lib/achievements/triggers.ts` |
 | Subscribers | 5 (`popular`), 20 (`celebrity`), counted on the subscribed-to character | `src/lib/achievements/triggers.ts` |
 | Millionaire | funds of 1,000,000 or more, measured in the anchor currency | `src/lib/achievements/triggers.ts`, `src/lib/actions/commands/executeAction.ts` |
+| Dollar Billionaire | personal portfolio net worth of at least US$1 billion at the live USD rate | `src/lib/portfolio/loadCharacterPortfolio.ts`, `src/lib/achievements/dollarBillionaire.ts` |
 | Three terms | 3 `electedOfficials` records for the character | `src/lib/achievements/triggers.ts` |
 | News replies | 5 (`commenter`) | `src/lib/achievements/triggers.ts` |
 | Elder Statesman | character at least 30 real days old (`30 * 24 * 60 * 60 * 1000` ms) | `src/lib/achievements/triggers.ts` |
@@ -43,6 +44,7 @@ Player guide: [Achievements](https://www.ahousedividedgame.com/wiki/achievements
 - Rarity of an achievement: `holders / acceptedAccounts * 100`, where `holders` is the number of `characterAchievements` rows for that `achievementId` and `acceptedAccounts` is `users` with `hasCompletedSetup: true` (`getAchievementRarityMap` in `src/lib/achievements/index.ts`).
 - Completionist: awarded when the count of the account's rows for every definition except `completionist` equals the number of those definitions (`maybeAwardCompletionist`).
 - Millionaire input: `finalBalanceAnchor = campaignBalanceLocal / campaignRate` (forex is always on, so the division always applies) in `executeAction`; the transfer routes pass the sender's balance after the transfer, converted the same way.
+- Dollar Billionaire uses the owner's full portfolio load. It adds stock, bond, fund, cash and savings values, then subtracts line-of-credit debt and unpaid income tax. The result in anchor currency is multiplied by the current USD-per-anchor rate and must reach 1,000,000,000. A missing, non-finite or non-positive rate prevents the award on that load. Reopening the full portfolio rechecks the threshold. Summary and profile loads do not run the award check. On qualifying, `maybeAwardDollarBillionaire` provisions the definition if missing, invalidates the definitions cache when inserted, and calls the account-bound award service. Sources are `src/lib/portfolio/loadCharacterPortfolio.ts`, `src/lib/portfolio/rules/netWorth.ts` and `src/lib/achievements/dollarBillionaire.ts`.
 
 ### Trigger functions
 
@@ -239,6 +241,7 @@ Names, descriptions and hidden status come from `src/lib/seeds/achievements.ts` 
 | Icon | Name | Description |
 | --- | --- | --- |
 | CircleDollarSign | Fat Cat | Reached $1,000,000 in campaign funds |
+| BadgeDollarSign | Dollar Billionaire | Reached US$1 billion in personal net worth |
 | Gift | Pork Barrel | Received funds from another character |
 | HandHeart | The Bundler | Donated to another character's campaign |
 | AudioLines | Order in the House | Ran for Speaker of the House |
@@ -278,6 +281,7 @@ Achievements are event driven. Almost no turn phase sweeps for them; each check 
 
 ```
 request: action        -> executeAction -> checkActionAchievements + checkFundsAchievements
+request: own portfolio -> maybeAwardDollarBillionaire
 request: election entry-> checkElectionEntryAchievements
 turn: general election -> checkElectionWinAchievements (per winner)
 turn: presidential     -> checkElectionWinAchievements -> checkOfficeHeldAchievements
