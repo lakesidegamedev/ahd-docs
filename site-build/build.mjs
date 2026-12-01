@@ -16,7 +16,7 @@ env.allowRemoteModels = !fs.existsSync(path.join(XENOVA_CACHE, MODEL_ID));
 
 const SRC = process.env.DOCS_SRC || new URL("..", import.meta.url).pathname;
 const GAME = process.env.GAME_REPO || `${process.env.LAKESIDE_REPO_ROOT ?? ".."}/AHDGame`;
-const GAME_REF = process.env.GAME_REF || "origin/development";
+const GAME_REF = process.env.GAME_REF || "HEAD";
 const OUT = process.env.DOCS_OUT || "/srv/lakeside-docs";
 const GAME_SITE = "https://www.ahousedividedgame.com";
 const LOGO_SRC = `${GAME}/public/ahd-logo.png`;
@@ -498,8 +498,8 @@ const glossJs = String.raw`
 // Live source-file viewer: fetch from GitHub raw at click time, highlight, line-link.
 const srcJs = String.raw`
 (function(){
-  var RAW='https://raw.githubusercontent.com/lakesidegamedev/AHDGame/main/';
-  var GH='https://github.com/lakesidegamedev/AHDGame/blob/main/';
+  var RAW='https://raw.githubusercontent.com/lakesidegamedev/AHDGame/${GAME_HEAD || "main"}/';
+  var GH='https://github.com/lakesidegamedev/AHDGame/blob/${GAME_HEAD || "main"}/';
   var PR='https://github.com/lakesidegamedev/AHDGame/pull/';
   var modal=document.getElementById('src-modal'); if(!modal) return;
   var metaEl=document.getElementById('src-meta');

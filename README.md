@@ -28,7 +28,7 @@ npm install
 GAME_REPO=/path/to/AHDGame DOCS_OUT=./out node build.mjs
 ```
 
-Renders everything to static HTML with the grouped sidebar, cross-reference graph, and sitemap.
+Renders everything to static HTML with the grouped sidebar, cross-reference graph, and sitemap. The source viewer uses the checked-out AHDGame revision by default.
 
 ## License
 
