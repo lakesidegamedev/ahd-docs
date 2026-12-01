@@ -42,6 +42,10 @@ Each demographic bucket has a turnout modifier from -20 to +20 points (`TURNOUT_
 
 A bucket that loves you but does not vote is worth nothing, and a bucket that votes but sits far from you gains little from canvassing (fit floor 0.2 gives a boost of only `2 × 0.2² = 0.08` points).
 
+**Targeted ad funding:** The Actions screen calls `/api/targeted-ads`. The default payer uses the character’s actions and Campaign Funds. A candidate may select their own non-archived campaign when their candidacy is active and unsuspended, the same-country election is active and within its turn window, and the target region matches a non-national race. Standing-ad geography also limits players without an active presidential candidacy to their home region. The purchase rechecks eligibility and both campaign resource balances. If either check fails, the player must choose a valid payer with enough resources. Quotes use the campaign price level and the frozen campaign currency rate. [Eligibility](https://github.com/lakesidegamedev/AHDGame/blob/1f745b9640/src/lib/campaignTargeting/fundingCampaigns.ts) · [Purchase rules](https://github.com/lakesidegamedev/AHDGame/blob/1f745b9640/src/lib/campaignTargeting/standingCommands.ts)
+
+The Campaign Manager panel uses `/api/campaigns/[id]/targeted-ads` instead. The authorized nominee or manager pays their own character actions and Campaign Funds. When political media markets are enabled, a purchase funds a pending order and unfilled money may be refunded. When markets are disabled, the ad is applied directly (`standingCommands.ts`, `commands.ts`).
+
 Ad bonus mechanics (`rules.ts`): a purchase sets `bonus = min(0.25, current + 0.01 × count)` and stamps `lastPurchaseTurn`; exposure then halves every 24 turns (`adExposure`). A cell's bonus is `0.25 × (1 - Π(1 - coverage × campaignResponse))` over all live ads, where `coverage = exposure / 0.25`. `campaignResponse` multiplies the candidate's fit to the audience, the candidate's fit to the cell, a cross-identity `agreement = 0.25 + 0.75 × exp(-conflict / 12.5)` and the audience `cohesion = 0.5 + 0.5 × exp(-variance / 4.5)`.
 
 ### Ideology-Modulated Leans

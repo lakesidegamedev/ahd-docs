@@ -8,6 +8,8 @@ Player guide: [Fundraising & Ads](https://www.ahousedividedgame.com/wiki/fundrai
 
 There are two related but separate income systems: **personal character campaign funds** (`src/lib/utils/fundGeneration.ts`, run by `src/lib/turn/fundGeneration.ts`) and **candidate campaign funds** (`src/lib/campaigns/`). Money constants below are in anchor currency (₳) and converted to the player's local campaign currency at the write boundary. Starting campaign funds are 250,000 (`gameConfig.startingFunds`, `src/lib/seeds/reference/gameConfig.ts`); the one-time onboarding reward is 20% of that, 50,000 (`ONBOARDING_REWARD_FRACTION`, `src/lib/onboarding/reward.ts`).
 
+Targeted ads have two purchase paths. The character’s Actions screen can offer a candidate’s eligible campaign treasury, while the Campaign Manager uses the buyer’s character actions and Campaign Funds. See [Targeted ad funding](./demographics-targeting.md#targeting-decisions) for eligibility and resource checks.
+
 ## Rules
 
 ### Per-turn fund generation (personal funds)
