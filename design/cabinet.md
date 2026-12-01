@@ -137,7 +137,7 @@ PM fires anytime                Government transition occurs
 
 ### Removal by impeachment
 
-US cabinet appointments and the US Vice President can be targeted through the House and Senate impeachment process. Each vote lasts 24 turns. Articles need a strict majority of seated House members, and conviction needs at least two-thirds of seated senators. At resolution the game counts current seated officials, weighted by the number of seats each holds. A seated member who abstains or does not vote still counts toward the threshold. See `src/lib/impeachment/impeachmentTally.ts`.
+US cabinet appointments and the US Vice President can be targeted through the House and Senate impeachment process. Each vote lasts 24 turns. Articles need a strict majority of House seats on record. Conviction needs at least two-thirds of Senate seats on record. At resolution the game sums `seatsHeld` (default 1) across the chamber's `electedOfficials` records. A vacant seat retained as a record counts toward the threshold, as do seats held by members who abstain or do not vote. Senate expulsion uses its own [occupied-seat tally](./congress-leadership.md#us-senate-expulsion-motions). See `src/lib/impeachment/impeachmentTally.ts`.
 
 In `src/lib/impeachment/fileArticles.ts`, `targetCabinetMemberId` binds a cabinet case to the matching non-acting appointment. A player appointee can be selected. An NPP appointee also needs a confirmed nomination matching the position, holder and confirmation time. If the appointment changes before resolution, the stale case cannot remove the replacement. See `src/lib/turn/impeachmentLifecycle.ts`.
 
