@@ -10,20 +10,20 @@ Player guide: none; this is an engineering page. Player-facing turn timing is de
 
 ### Technology stack
 
-Versions come from `package.json`.
+These declared versions come from [the package manifest at revision 41852efe35](https://github.com/lakesidegamedev/AHDGame/blob/41852efe35/package.json).
 
 | Layer        | Technology                                    | Version    |
 | ------------ | --------------------------------------------- | ---------- |
-| Framework    | Next.js (App Router)                          | ^16.4.2    |
+| Framework    | Next.js (App Router)                          | ^16.4.5    |
 | UI           | React                                         | 19.3.1     |
 | Language     | TypeScript                                    | 6.0.2      |
 | Styling      | Tailwind CSS                                  | ^4         |
-| Database     | MongoDB native driver                         | ^7.4.0     |
-| Auth         | Custom JWT via `jose`                         | ^6.2.9     |
+| Database     | MongoDB native driver                         | ^7.8.0     |
+| Auth         | Custom JWT via `jose`                         | ^6.2.13     |
 | Scheduler    | `node-cron`                                   | ^4.6.0     |
-| Testing      | Vitest (unit/integration) + Playwright (E2E)  | ^5.0.1 / ^1.64.0 |
+| Testing      | Vitest (unit/integration) + Playwright (E2E)  | ^5.1.1 / ^1.64.0 |
 | Production deployment | Docker Compose web and turn worker services | Verified running services |
-| File Storage | Cloudflare R2 (prod) / local filesystem (dev) | n/a        |
+| Upload storage | Cloudflare R2 in production, with local filesystem fallback | [Upload client](https://github.com/lakesidegamedev/AHDGame/blob/41852efe35/src/lib/r2.ts) |
 
 ### Request flow
 
@@ -213,8 +213,8 @@ The list is not exhaustive; economy, central bank, corporation and trade collect
 | `TURN_LOCK_STALE_MS` | 20 minutes | `src/lib/turn/processingLock.ts` |
 | `TURN_LOCK_HEARTBEAT_MS` | 30 seconds | `src/lib/turn/processingLock.ts` |
 | `CRON_SECRET` | none; required by `requireCron()` | environment |
-| `NODE_OPTIONS` | `--max-old-space-size=3072 --max-semi-space-size=64` | `startCommand` in `railway.toml` |
-| Health check | path `/api/health`, timeout 300 s, restart on failure, 5 retries | `railway.toml` |
+| `NODE_OPTIONS` | Runtime-specific. The standalone Railway configuration declares `--max-old-space-size=3072 --max-semi-space-size=64`. | `railway.toml` for that deployment target |
+| Web health check | `/api/health` | Web service configuration. The settings in `railway.toml` apply to that deployment target. |
 | `GameState.forexEnabled` | gates the forex phase | `gameState` document |
 | Game time cache | 5 seconds (`CACHE_TTL_MS`), invalidated by `sync-date` | `src/lib/time/gameTime.ts` |
 | Cron route `maxDuration` | 800 seconds | `src/app/api/cron/turn/route.ts` |
