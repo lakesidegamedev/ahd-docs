@@ -10,6 +10,16 @@ In short: a sitting legislator pays action points and national influence to prop
 
 ## Rules
 
+### US presidential bill requests
+
+At deployed game revision `41852efe356c2907224522694db1e26719134369`, the sitting US President can submit a title (up to 200 characters) and summary (up to 2,000) from White House Overview. Submission creates an open request, not a bill or a vote. Creation is limited to 10 requests per minute per user. The request list appears on Congress Bills, with 30 open requests per page and the 50 most recent sponsored requests on the initial page.
+
+A sitting US Representative or Senator selects **Sponsor request** and completes the normal proposal form. The request title and summary prefill editable fields; the sponsor chooses the actual bill content. The normal proposal validation, costs and active-bill restriction apply. A successful submission creates one bill, opens its ordinary voting process, records the sponsor and links the bill to the request. An already claimed request cannot be sponsored again; a failed proposal does not complete the claim.
+
+For example, a President requests healthcare legislation. A Representative opens the request in Congress Bills, selects a healthcare provision and files the bill. The request is then marked sponsored and links to the bill, whose votes and executive action follow the normal lifecycle below.
+
+Implementation: `src/lib/congress/presidentialRequests/service.ts` creates and claims requests and calls `proposeNationalBill`; `src/app/api/congress/presidential-bill-requests/route.ts` validates and lists them; the `[id]/sponsor/route.ts` route submits the bill. The controls are in `src/app/whitehouse/WhiteHouseClient.tsx` and `src/app/congress/components/CongressBillsTab.tsx`, with `PresidentialBillRequests.tsx` and `ProposeBillModal.tsx` rendering the workflow.
+
 ### Bill types
 
 Every bill needs a **category**. Policy bills need at least one **provision** (legislation type + policy option); custom bills may have no provisions.
