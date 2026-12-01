@@ -43,7 +43,7 @@ House and State Senate seats are elected as a whole state delegation in one race
 
 ### Senate vacancies (US only)
 
-A Senate seat becomes vacant when the senator resigns, is removed by an admin, or retires. `notifyGovernorOfSenateVacancy` (`src/lib/governors/senateVacancy.ts`) sends the sitting governor, if a player character holds the office, the notification "A Senate seat in [State] (Class [N]) has become vacant. You may appoint a replacement."
+A Senate seat becomes vacant when the senator resigns, is removed by an admin, retires, or is expelled. A [Senate expulsion motion](./congress-leadership.md#us-senate-expulsion-motions) vacates the same state and class seat and uses the ordinary appointment path. `notifyGovernorOfSenateVacancy` (`src/lib/governors/senateVacancy.ts`) sends the sitting governor, if a player character holds the office, the notification "A Senate seat in [State] (Class [N]) has become vacant. You may appoint a replacement."
 
 **Appointment** (`POST /api/governors/appoint-senator`, `appointSenator`):
 
@@ -163,7 +163,7 @@ Senate example (from Rules): resignation at turn 110, class term ends turn 288, 
 - **Several vacancies in one UK region** are filled by one race; count-less records are sized from the region's deficit, never below one seat each.
 - **Duplicate trigger.** Vacancy creation is idempotent per record, so a turn retry or simultaneous triggers do not double a race.
 - **Appointee rules.** Anyone who already holds an office, an NPP that is retired, and anyone from another state is refused.
-- **Deliberately excluded:** House and State Senate special elections (no per-district race design), Lieutenant Governor succession, death and expulsion by chamber vote.
+- **Deliberately excluded:** House and State Senate special elections (no per-district race design), Lieutenant Governor succession and mortality events.
 
 ## Invariants
 
@@ -219,7 +219,6 @@ Not built (deliberately excluded):
 1. Special elections for House and State Senate.
 2. Lieutenant Governor office with automatic succession.
 3. Death and mortality events that trigger vacancies.
-4. Chamber expulsion by a two-thirds vote.
 
 - The Senate appointment fallback term (6 years) is a fixed 6 * 365 days, not game-calendar based.
 - The two resignation code paths differ: the settings path tombstones UK Commons seats and writes a vacancy, while the resign endpoint deletes non-executive records outright.

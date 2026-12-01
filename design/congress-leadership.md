@@ -66,6 +66,14 @@ The majority bloc is the largest coalition or single unaffiliated party (`src/li
 - **API**: `GET/POST /api/congress/senate-leadership` (body `role: "pro_tempore" | "majority_leader" | "minority_leader" | "majority_whip" | "minority_whip"`, actions: `start_election` | `declare` | `withdraw` | `vote`, plus the admin actions).
 - **Data**: see Data. Helper: `getSenateComposition()` in `src/lib/congress/senateComposition.ts`.
 
+### US Senate expulsion motions
+
+The Senate leadership view shows open and recent motions. `GET /api/congress/senate-expulsions` returns the seated senators, motion history and the current tally. The same route accepts authenticated filing and vote requests. Filing requires a sitting US senator, an occupied one-seat target and a reason of 10 to 500 characters. A target can be a player or an NPP. Each held term can have one open motion.
+
+The motion closes at `openedTurn + 24`. `tallySenateExpulsion` in `src/lib/congress/senateExpulsion/cases.ts` sums currently occupied Senate seats using `seatsHeld` (default 1). Passage requires at least one occupied seat and `ayes >= ceil(2 * occupiedSeats / 3)`. For example, 90 occupied seats require 60 ayes. Abstentions and uncast player votes add no ayes. The resolver supplies NPP votes at close.
+
+The motion is bound to the seat ID, holder and election date. If the incumbent has changed, it closes as stale. If it passes against the same incumbent, the resolver vacates the seat, clears the senator's matching office, notifies the governor and refreshes Senate leadership elections. See [Vacancy Handling](./vacancy-handling.md#senate-vacancies-us-only) and the [player guide](https://ahousedividedgame.com/wiki/congress-leadership#expelling-a-us-senator).
+
 ### Cabinet Nominations (Senate Role)
 
 Cabinet nominations are initiated by the President but require Senate confirmation before a character is installed in a cabinet position.
