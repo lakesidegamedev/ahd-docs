@@ -105,7 +105,7 @@ GitHub Actions workflow: `.github/workflows/ci.yml` (a-house-divided app repo).
 
 ### Humans
 
-1. `git fetch` and branch from **`development`** (see `AGENTS.md`, feature → development → staging → main).
+1. `git fetch` and branch from **`development`** (see `AGENTS.md`, feature → development → main; the `staging` branch was removed on 2026-12-24).
 2. Implement changes; keep scope tight.
 3. Before commit or push: `npm run verify`.
 4. If release-facing behavior is in scope, run `npm run changelog:new -- "Title"` to create a post under `content/changelog/dev/`. Root `CHANGELOG.md` is an index.
@@ -134,7 +134,7 @@ GitHub Actions workflow: `.github/workflows/ci.yml` (a-house-divided app repo).
 | Issue                                                                                              | Mitigation                                                           |
 | -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
 | README / docs referenced `typecheck` but script was missing                                        | Resolved: `npm run typecheck` in `package.json`                      |
-| Contributing text said “branch off `main`” while `AGENTS.md` uses **development / staging / main** | README Contributing updated; this doc repeats the three-branch model |
+| Contributing text said “branch off `main`” while `AGENTS.md` uses **development / main** | README Contributing updated; this doc reflects the two-branch model (`staging` removed 2026-12-24) |
 | Playwright CI `webServer` used a non-existent `start:frontend` script                              | Use `npm run start` (Next production server)                         |
 
 ---

@@ -41,7 +41,7 @@ The stale heartbeat threshold is 20 minutes, heartbeat interval 30 seconds, and 
 ## 2. Deploy gets stuck or held
 
 1. In console Deployments, identify the exact target row, desired commit, running commit, current stage, and reported reason. AHD web and worker are separate rows; Ops web, Keir, and the console also have different release paths.
-2. Open `/github` and verify whether the change reached `development`, `staging`, and `main`. If a `development -> staging` promotion is open, freeze feature merges into development. Finish each hop sequentially using the required checks before starting the next.
+2. Open `/github` and verify whether the change reached `development` and `main` (the `staging` branch was removed on 2026-12-24). If a `development -> main` promotion is open, freeze feature merges into development until it lands.
 3. For an AHD deploy hold, read the current plan and bounded logs through the console. `lakeside-platform/host/ahd-us-deploy.sh` is authoritative when its README summary differs. Common reasons:
 
 | Reason                                                  | Next step                                                                                                                                                                                                             |
@@ -66,11 +66,11 @@ Sources: `lakeside-platform/host/auto-deploy.sh`, `host/ahd-us-deploy.sh`, and `
 2. Apply containment from playbook 1 or 4 if necessary. Prefer the normal development promotion route when it meets the incident's urgency. If an emergency must land on main, use a reviewed PR and the same required checks, not a direct push or protection bypass.
 3. Add a reproduction and the smallest meaningful regression test. Create the AHDGame changelog note with `npm run changelog:new -- "Title of the change"`, preserve conflict disclosure, and explain affected players and data compatibility.
 4. Have the responsible maintainer merge through GitHub after `verify`, `dependency-review`, and `custom-rules` pass. Feature work normally squashes into development; permanent-branch promotions and back-merges preserve ancestry with merge commits.
-5. Immediately open and complete the back-merge chain `main -> staging -> development`, carrying the emergency change through staging into development. Keep checks green and inspect conflict resolutions so the next forward promotion cannot reintroduce the defect. Treat this as part of incident recovery, not optional later cleanup.
+5. Immediately open and complete the back-merge `main -> development`, carrying the emergency change into development. Keep checks green and inspect conflict resolutions so the next forward promotion cannot reintroduce the defect. Treat this as part of incident recovery, not optional later cleanup.
 6. Verify the web and worker live revisions separately after the authorized release flow runs. If an operational image rollback was used for containment, reconcile the source branches as well; an image change does not repair branch history.
 7. Close with the fix/revert PR, both back-merge results, focused evidence, deployment outcome, and any separate data-repair work still open.
 
-Sources: `AHDGame/CONTRIBUTING.md`, `AHDGame/AGENTS.md`, and `/root/.claude/CLAUDE.md` promotion doctrine referenced by `/root/AGENTS.md`. Do not squash `development -> staging -> main` promotions or merge both forward hops in parallel.
+Sources: `AHDGame/CONTRIBUTING.md`, `AHDGame/AGENTS.md`, and `/root/.claude/CLAUDE.md` promotion doctrine referenced by `/root/AGENTS.md`. Do not squash `development -> main` promotions.
 
 ## 4. Live economy, balance, or settlement anomaly
 
@@ -95,7 +95,7 @@ Retention is not a repair: `src/lib/retention/policy.ts` protects history needed
 4. For `custom-rules`, inspect both `.github/semgrep.yml` and `scripts/ci/pr_governance.py` in AHDGame. Fix a security rule hit rather than suppressing it. For disclosure, restore the template's conflict section with exactly one box ticked and the required `Affects:` line for economy/turn changes.
 5. Resolve approval requirements on the actual revision. Other contributors' economy/turn and CI/governance changes need the maintainer evidence specified by the governance script. Hyawii and Simon can merge their own PRs after disclosure and required checks; they cannot approve their own PR. A later economy change can invalidate prior approval. Never manufacture a maintainer approval comment.
 6. For changelog failures, use `npm run changelog:new -- "Title of the change"` and inspect the generated note under `content/changelog/unreleased/`. Allowed badges are `major`, `minor`, `patch`, `hotfix`; areas are `backend`, `frontend`, `fullstack`, `engine`. Use free-text `tags` for other descriptors. Run `npm run changelog:check` after correcting the note. PR notes carry no release version.
-7. If a promotion reuse decision is the issue, inspect `scripts/ci/staging-qualification.mjs` and the relevant Actions evidence. Do not fake a qualification receipt or weaken required checks. Keep the promote head frozen while the development-to-staging PR is open.
+7. If a promotion reuse decision is the issue, inspect `scripts/ci/staging-qualification.mjs` and the relevant Actions evidence. Do not fake a qualification receipt or weaken required checks. Keep the promote head frozen while the development-to-main PR is open.
 8. Attach focused evidence and have the supervisor queue full validation still required. Merge only when the required GitHub statuses pass; local checks do not replace them. If billing or organization access prevents a required check from running, escalate under playbook 6.
 
 Sources in AHDGame: `CONTRIBUTING.md`, `AGENTS.md`, `package.json`, `scripts/ci/pr_governance.py`, `scripts/ci/staging-qualification.mjs`, `scripts/changelog/new-entry.ts`, and `scripts/changelog/check-entries.ts`.
