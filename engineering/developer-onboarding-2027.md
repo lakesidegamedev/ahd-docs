@@ -110,13 +110,13 @@ Production turns belong to the separate worker when `CRON_OWNER=worker`: `src/li
 
 ## Promotion and hand-back discipline
 
-Feature PRs squash into `development`. Promote sequentially `development -> staging -> main` using merge commits, never promotion squashes. While a `development -> staging` PR is open, freeze feature merges into development. The documented pre-merge query is:
+Feature PRs squash into `development`. Promote directly `development -> main` using merge commits, never promotion squashes (the `staging` branch was removed on 2026-12-24). While a `development -> main` PR is open, freeze feature merges into development. The documented pre-merge query is:
 
 ```bash
-gh pr list -R lakesidegamedev/AHDGame --base staging --head development --state open
+gh pr list -R lakesidegamedev/AHDGame --base main --head development --state open
 ```
 
-Required merge checks are `verify`, `dependency-review`, and `custom-rules`. Do not weaken protections or wait for unrelated advisory checks as though they were required gates. A hotfix or revert on main requires immediate back-merges `main -> staging -> development` so the next promotion cannot resurrect the defect. Sources: the promotion doctrine in `/root/.claude/CLAUDE.md`, referenced by `/root/AGENTS.md`, and `AHDGame/CONTRIBUTING.md`.
+Required merge checks are `verify`, `dependency-review`, and `custom-rules`. Do not weaken protections or wait for unrelated advisory checks as though they were required gates. A hotfix or revert on main requires an immediate back-merge `main -> development` so the next promotion cannot resurrect the defect. Sources: the promotion doctrine in `/root/.claude/CLAUDE.md`, referenced by `/root/AGENTS.md`, and `AHDGame/CONTRIBUTING.md`.
 
 `CONTRIBUTING.md` and `scripts/ci/pr_governance.py` name both incoming developers as maintainers who may merge their own PRs through GitHub's merge control once disclosure and checks pass. GitHub does not allow approving your own PR. This grants no authority over billing, DNS, or root infrastructure; see the [escalation boundary](./operator-incident-playbooks.md#6-escalation-boundaries).
 

@@ -300,7 +300,7 @@ When ending a session or handing off to a new session (same human, different con
 
 When multiple developers use AI tools on the same repo:
 
-- **Use feature branches.** Never commit directly to `development`, `staging`, or `main`.
+- **Use feature branches.** Never commit directly to `development` or `main`.
 - **Keep branches small and focused.** One task per branch.
 - **Commit before switching contexts.** Uncommitted work is invisible to the next person.
 - **Use the task system when it is in scope.** It persists across sessions and users, but unrelated discoveries should be summarized instead of silently added to the task database.

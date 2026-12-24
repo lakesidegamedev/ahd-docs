@@ -2,7 +2,7 @@
 
 This document covers everything a desktop client (Electron/Tauri) needs to integrate with the A House Divided web API.
 
-Deployment is on **Railway** (development → staging → main), not Vercel.
+Deployment runs in Docker behind Caddy on the US VPS (`development → main`; the `staging` branch was removed on 2026-12-24).
 
 ---
 
