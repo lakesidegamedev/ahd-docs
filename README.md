@@ -12,9 +12,9 @@ Design and engineering documentation for [A House Divided](https://github.com/la
 
 The published site also includes the player wiki, which lives in the game repo (`src/lib/seeds/wiki/`) so the in-game wiki and the site share one source. The build pulls it in automatically.
 
-## Developer and operator handoff
+## For new developers
 
-- [Developer onboarding for 2027](./engineering/developer-onboarding-2027.md): local setup, safe checks, domain map, promotion rules, and ops-stack orientation for Hyawii and Simon.
+- [Developer onboarding for 2027](./engineering/developer-onboarding-2027.md): local setup, safe checks, domain map, promotion rules, and ops-stack orientation.
 - [Operator incident playbooks](./engineering/operator-incident-playbooks.md): turn recovery, deploy holds, hotfixes and back-merges, economy anomalies, CI blocks, and escalation boundaries.
 
 ## Accuracy
@@ -34,6 +34,11 @@ GAME_REPO=/path/to/AHDGame DOCS_OUT=./out node build.mjs
 ```
 
 Renders everything to static HTML with the grouped sidebar, cross-reference graph, and sitemap. The source viewer uses the checked-out AHDGame revision by default.
+
+## Contributing
+
+Corrections are welcome. Say which page is wrong and what the game does instead. See the
+[contributing guide](https://github.com/lakesidegamedev/.github/blob/main/CONTRIBUTING.md).
 
 ## License
 
